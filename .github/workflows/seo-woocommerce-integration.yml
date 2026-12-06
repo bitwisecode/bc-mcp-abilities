@@ -30,7 +30,7 @@ jobs:
           npx --yes @wordpress/env run cli wp config set WP_DEBUG_LOG true --raw
       - name: Install and activate Yoast SEO before WooCommerce on disposable site
         run: |
-          npx --yes @wordpress/env run cli wp plugin install https://downloads.wordpress.org/plugin/wordpress-seo.28.9.zip
+          npx --yes @wordpress/env run cli wp plugin install https://downloads.wordpress.org/plugin/wordpress-seo.29.0.zip
           npx --yes @wordpress/env run cli wp plugin activate wordpress-seo
       - name: Install and activate WooCommerce on disposable site
         run: |
@@ -41,6 +41,9 @@ jobs:
           npx --yes @wordpress/env run cli wp eval 'if ( ! function_exists( "wc_get_product" ) || ! defined( "WPSEO_VERSION" ) ) { WP_CLI::error( "WooCommerce and Yoast SEO must be active before integration tests." ); }'
       - name: Test SEO fields and product price guards
         run: npx --yes @wordpress/env run cli wp eval-file /var/www/html/wp-content/plugins/bc-mcp-abilities/tests/seo-pricing-integration.php
+      - name: Display WordPress debug log if integration fails
+        if: failure()
+        run: npx --yes @wordpress/env run wordpress cat /var/www/html/wp-content/debug.log || true
       - name: Stop disposable WordPress
         if: always()
         run: npx --yes @wordpress/env stop || true
