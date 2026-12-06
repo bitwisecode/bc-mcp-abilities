@@ -24,6 +24,10 @@ jobs:
         run: |
           npx --yes @wordpress/env run cli wp config set WP_ENVIRONMENT_TYPE production
           npx --yes @wordpress/env run cli wp eval 'if ( "production" !== wp_get_environment_type() ) { WP_CLI::error( "Yoast needs production indexables to register its SEO abilities." ); }'
+      - name: Set adequate memory for WooCommerce and Yoast integration tests
+        run: |
+          npx --yes @wordpress/env run cli wp config set WP_MEMORY_LIMIT 512M
+          npx --yes @wordpress/env run cli wp config set WP_MAX_MEMORY_LIMIT 512M
       - name: Log WordPress debug notices without emitting plugin activation output
         run: |
           npx --yes @wordpress/env run cli wp config set WP_DEBUG_DISPLAY false --raw
