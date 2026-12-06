@@ -28,14 +28,14 @@ jobs:
         run: |
           npx --yes @wordpress/env run cli wp config set WP_DEBUG_DISPLAY false --raw
           npx --yes @wordpress/env run cli wp config set WP_DEBUG_LOG true --raw
+      - name: Install and activate Yoast SEO before WooCommerce on disposable site
+        run: |
+          npx --yes @wordpress/env run cli wp plugin install https://downloads.wordpress.org/plugin/wordpress-seo.28.9.zip
+          npx --yes @wordpress/env run cli wp plugin activate wordpress-seo
       - name: Install and activate WooCommerce on disposable site
         run: |
           npx --yes @wordpress/env run cli wp plugin install https://downloads.wordpress.org/plugin/woocommerce.11.3.1.zip
           npx --yes @wordpress/env run cli wp plugin activate woocommerce
-      - name: Install and activate Yoast SEO on disposable site
-        run: |
-          npx --yes @wordpress/env run cli wp plugin install https://downloads.wordpress.org/plugin/wordpress-seo.28.9.zip
-          npx --yes @wordpress/env run cli wp plugin activate wordpress-seo
       - name: Verify integration plugins are active
         run: |
           npx --yes @wordpress/env run cli wp eval 'if ( ! function_exists( "wc_get_product" ) || ! defined( "WPSEO_VERSION" ) ) { WP_CLI::error( "WooCommerce and Yoast SEO must be active before integration tests." ); }'
