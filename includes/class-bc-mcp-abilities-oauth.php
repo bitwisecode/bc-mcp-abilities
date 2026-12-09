@@ -203,11 +203,22 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! is_array( $source ) ) {
 			return array();
 		}
-		$keys = array(
-			'response_type', 'client_id', 'redirect_uri', 'code_challenge',
-			'code_challenge_method', 'resource', 'scope', 'state',
-			'_wpnonce', 'bc_decision', 'grant_type', 'code',
-			'code_verifier', 'refresh_token', 'token',
+		$keys  = array(
+			'response_type',
+			'client_id',
+			'redirect_uri',
+			'code_challenge',
+			'code_challenge_method',
+			'resource',
+			'scope',
+			'state',
+			'_wpnonce',
+			'bc_decision',
+			'grant_type',
+			'code',
+			'code_verifier',
+			'refresh_token',
+			'token',
 		);
 		$clean = array();
 		foreach ( $keys as $key ) {
