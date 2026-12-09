@@ -25,14 +25,14 @@ final class BC_MCP_Abilities_Taxonomies {
 		BC_MCP_Abilities::add(
 			'list-taxonomies',
 			__( 'List Editable Taxonomies', 'bitwisecode-agent-tools-for-mcp' ),
-			__( 'List publicly visible taxonomies associated with permitted posts and custom content.', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'List categories and tags associated with permitted posts.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(),
 			array( __CLASS__, 'list_taxonomies' )
 		);
 		BC_MCP_Abilities::add(
 			'list-taxonomy-terms',
 			__( 'List Taxonomy Terms', 'bitwisecode-agent-tools-for-mcp' ),
-			__( 'Read bounded category, tag and public custom-taxonomy terms.', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read bounded category, tag and ordinary categories and tags.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy' => $str,
@@ -64,7 +64,7 @@ final class BC_MCP_Abilities_Taxonomies {
 		BC_MCP_Abilities::add(
 			'create-taxonomy-term',
 			__( 'Create Taxonomy Term', 'bitwisecode-agent-tools-for-mcp' ),
-			__( 'Create a category, tag or eligible public custom term with taxonomy-level permissions.', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Create a category, tag or eligible post tag with taxonomy-level permissions.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy'    => $str,
@@ -147,6 +147,22 @@ final class BC_MCP_Abilities_Taxonomies {
 	}
 
 	/**
+	 * Return only ordinary WordPress posts and pages this user can edit.
+	 *
+	 * @return array
+	 */
+	private static function editable_types() {
+		$types = array();
+		foreach ( array( 'post', 'page' ) as $name ) {
+			$type = get_post_type_object( $name );
+			if ( $type && current_user_can( $type->cap->edit_posts ) ) {
+				$types[ $name ] = $type;
+			}
+		}
+		return $types;
+	}
+
+	/**
 	 * Allow only public taxonomy terms belonging to editable content types.
 	 *
 	 * @param string $name Taxonomy slug.
@@ -154,11 +170,11 @@ final class BC_MCP_Abilities_Taxonomies {
 	 */
 	private static function taxonomy( $name ) {
 		$name     = sanitize_key( (string) $name );
-		$taxonomy = get_taxonomy( $name );
+		$taxonomy = in_array( $name, array( 'category', 'post_tag' ), true ) ? get_taxonomy( $name ) : false;
 		if ( ! $taxonomy || ! $taxonomy->public || ! $taxonomy->show_ui ) {
 			return new WP_Error( 'bc_mcp_taxonomy_denied', __( 'Taxonomy is unavailable.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
-		$eligible = array_keys( BC_MCP_Abilities_Content::editable_types() );
+		$eligible = array_keys( self::editable_types() );
 		if ( ! array_intersect( (array) $taxonomy->object_type, $eligible ) ) {
 			return new WP_Error( 'bc_mcp_taxonomy_type', __( 'Taxonomy is not attached to permitted public content.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
@@ -173,7 +189,7 @@ final class BC_MCP_Abilities_Taxonomies {
 	 */
 	private static function post( $id ) {
 		$post  = get_post( absint( $id ) );
-		$types = BC_MCP_Abilities_Content::editable_types();
+		$types = self::editable_types();
 		if ( ! $post || ! isset( $types[ $post->post_type ] ) || ! current_user_can( 'edit_post', $post->ID ) ) {
 			return new WP_Error( 'bc_mcp_taxonomy_post_denied', __( 'Post is unavailable or editing is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
@@ -218,7 +234,7 @@ final class BC_MCP_Abilities_Taxonomies {
 				'slug'         => $tax->name,
 				'label'        => $tax->label,
 				'hierarchical' => (bool) $tax->hierarchical,
-				'post_types'   => array_values( array_intersect( $tax->object_type, array_keys( BC_MCP_Abilities_Content::editable_types() ) ) ),
+				'post_types'   => array_values( array_intersect( $tax->object_type, array_keys( self::editable_types() ) ) ),
 			);
 		}
 		return self::ok( array( 'taxonomies' => $items ) );

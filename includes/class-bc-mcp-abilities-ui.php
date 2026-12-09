@@ -40,21 +40,16 @@ final class BC_MCP_Abilities_UI {
 		$labels = array(
 			'create-draft'              => __( 'Create a draft', 'bitwisecode-agent-tools-for-mcp' ),
 			'update-content'            => __( 'Edit a post or page', 'bitwisecode-agent-tools-for-mcp' ),
-			'restore-revision'          => __( 'Restore an earlier version', 'bitwisecode-agent-tools-for-mcp' ),
 			'elementor-update-text'     => __( 'Edit Elementor text', 'bitwisecode-agent-tools-for-mcp' ),
 			'elementor-undo'            => __( 'Undo Elementor changes', 'bitwisecode-agent-tools-for-mcp' ),
 			'wc-update-stock'           => __( 'Update WooCommerce stock', 'bitwisecode-agent-tools-for-mcp' ),
 			'create-taxonomy-term'      => __( 'Create categories or tags', 'bitwisecode-agent-tools-for-mcp' ),
 			'assign-post-terms'         => __( 'Assign categories or tags', 'bitwisecode-agent-tools-for-mcp' ),
-			'create-menu'               => __( 'Create a navigation menu', 'bitwisecode-agent-tools-for-mcp' ),
-			'add-menu-item'             => __( 'Add a menu item', 'bitwisecode-agent-tools-for-mcp' ),
 			'rank-math-update'          => __( 'Update Rank Math SEO', 'bitwisecode-agent-tools-for-mcp' ),
 			'yoast-seo-update'          => __( 'Update Yoast SEO', 'bitwisecode-agent-tools-for-mcp' ),
 			'wc-update-prices'          => __( 'Edit WooCommerce prices', 'bitwisecode-agent-tools-for-mcp' ),
 			'upload-image'              => __( 'Import an image', 'bitwisecode-agent-tools-for-mcp' ),
 			'update-media-alt'          => __( 'Edit image alt text', 'bitwisecode-agent-tools-for-mcp' ),
-			'create-custom-draft'       => __( 'Create a custom content draft', 'bitwisecode-agent-tools-for-mcp' ),
-			'update-custom-content'     => __( 'Edit custom content', 'bitwisecode-agent-tools-for-mcp' ),
 			'elementor-create-document' => __( 'Create an Elementor draft', 'bitwisecode-agent-tools-for-mcp' ),
 			'elementor-update-settings' => __( 'Edit Elementor settings', 'bitwisecode-agent-tools-for-mcp' ),
 			'elementor-add-element'     => __( 'Add an Elementor element', 'bitwisecode-agent-tools-for-mcp' ),
@@ -430,10 +425,10 @@ final class BC_MCP_Abilities_UI {
 		$server_on = BC_MCP_Abilities_Server::enabled();
 		$oauth_on  = BC_MCP_Abilities_OAuth::enabled();
 		$groups    = array(
-			__( 'Content & posts', 'bitwisecode-agent-tools-for-mcp' )    => array( 'create-draft', 'update-content', 'restore-revision', 'create-custom-draft', 'update-custom-content' ),
+			__( 'Content & posts', 'bitwisecode-agent-tools-for-mcp' )    => array( 'create-draft', 'update-content' ),
 			__( 'Elementor', 'bitwisecode-agent-tools-for-mcp' )          => array( 'elementor-update-text', 'elementor-undo', 'elementor-create-document', 'elementor-update-settings', 'elementor-add-element', 'elementor-delete-element', 'elementor-move-element', 'elementor-regenerate-css' ),
 			__( 'WooCommerce', 'bitwisecode-agent-tools-for-mcp' )        => array( 'wc-update-stock', 'wc-update-prices' ),
-			__( 'Taxonomies & menus', 'bitwisecode-agent-tools-for-mcp' ) => array( 'create-taxonomy-term', 'assign-post-terms', 'create-menu', 'add-menu-item' ),
+			__( 'Categories & tags', 'bitwisecode-agent-tools-for-mcp' ) => array( 'create-taxonomy-term', 'assign-post-terms' ),
 			__( 'SEO & media', 'bitwisecode-agent-tools-for-mcp' )        => array( 'rank-math-update', 'yoast-seo-update', 'upload-image', 'update-media-alt' ),
 		);
 

@@ -220,11 +220,8 @@ final class BC_MCP_Abilities {
 			return false;
 		}
 		// Infrastructure and installed-plugin details are administrator-only.
-		if ( in_array( $slug, array( 'site-info', 'pagespeed-audit', 'rankmath-list-redirects', 'rankmath-check-redirect' ), true ) ) {
+		if ( in_array( $slug, array( 'site-info', 'pagespeed-audit' ), true ) ) {
 			return is_user_logged_in() && current_user_can( 'manage_options' );
-		}
-		if ( in_array( $slug, array( 'list-menus', 'get-menu' ), true ) ) {
-			return is_user_logged_in() && current_user_can( 'edit_theme_options' );
 		}
 		if ( 'wc-order-report' === $slug ) {
 			return is_user_logged_in() && current_user_can( 'manage_woocommerce' );
@@ -262,7 +259,7 @@ final class BC_MCP_Abilities {
 			'minimum' => 1,
 		);
 		$string  = array( 'type' => 'string' );
-		self::add( 'site-info', 'Get Site Information', 'Read site, version, theme, and enabled plugin metadata; administrators only.', self::schema(), 'site_info' );
+		self::add( 'site-info', 'Get Site Information', 'Read basic site name and home URL; administrators only.', self::schema(), 'site_info' );
 		self::add(
 			'list-content',
 			'List Posts and Pages',
@@ -326,21 +323,6 @@ final class BC_MCP_Abilities {
 		);
 		self::add( 'list-revisions', 'List Post Revisions', 'List recent content revisions for a post or page.', self::schema( array( 'post_id' => $integer ), array( 'post_id' ) ), 'list_revisions' );
 		self::add(
-			'restore-revision',
-			'Restore Post Revision',
-			'Restore an existing revision only when the current content matches the supplied revision token.',
-			self::schema(
-				array(
-					'post_id'           => $integer,
-					'revision_id'       => $integer,
-					'expected_revision' => $string,
-				),
-				array( 'post_id', 'revision_id', 'expected_revision' )
-			),
-			'restore_revision',
-			false
-		);
-		self::add(
 			'list-media',
 			'List Media',
 			'List recent WordPress Media Library files without downloading bytes.',
@@ -385,7 +367,6 @@ final class BC_MCP_Abilities {
 			),
 			'elementor_get_element'
 		);
-		self::add( 'check-url', 'Check Same-site URL', 'Perform a bounded HEAD request to a relative path on the current WordPress site.', self::schema( array( 'path' => $string ) ), 'check_url' );
 	}
 
 	/**
@@ -450,16 +431,10 @@ final class BC_MCP_Abilities {
 	 * @return array
 	 */
 	public static function site_info() {
-		$theme = wp_get_theme();
 		return self::ok(
 			array(
-				'site_name'         => get_bloginfo( 'name' ),
-				'home_url'          => home_url( '/' ),
-				'wordpress_version' => get_bloginfo( 'version' ),
-				'php_version'       => PHP_VERSION,
-				'theme'             => $theme->get( 'Name' ),
-				'active_plugins'    => array_values( (array) get_option( 'active_plugins', array() ) ),
-				'elementor_active'  => did_action( 'elementor/loaded' ) > 0,
+				'site_name' => get_bloginfo( 'name' ),
+				'home_url'  => home_url( '/' ),
 			)
 		);
 	}
@@ -597,35 +572,6 @@ final class BC_MCP_Abilities {
 				'current_revision' => self::revision( $post ),
 			)
 		);
-	}
-
-	/**
-	 * Restore a prior post revision only if no intervening update occurred.
-	 *
-	 * @param array $input Validated ability input.
-	 * @return array|WP_Error
-	 */
-	public static function restore_revision( $input ) {
-		$post = self::permitted_post( $input['post_id'] );
-		if ( is_wp_error( $post ) ) {
-			return $post;
-		}
-		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_restore_forbidden', __( 'Not allowed to restore this post.', 'bitwisecode-agent-tools-for-mcp' ) );
-		}
-		if ( ! hash_equals( self::revision( $post ), (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_revision_conflict', __( 'Post changed since it was read. Read the post again.', 'bitwisecode-agent-tools-for-mcp' ) );
-		}
-		$revision_id = absint( $input['revision_id'] );
-		$revision    = wp_get_post_revision( $revision_id );
-		if ( ! $revision || (int) $revision->post_parent !== (int) $post->ID ) {
-			return new WP_Error( 'bc_mcp_revision_missing', __( 'Revision does not belong to this post.', 'bitwisecode-agent-tools-for-mcp' ) );
-		}
-		$restored_id = wp_restore_post_revision( $revision_id );
-		if ( ! $restored_id || is_wp_error( $restored_id ) ) {
-			return new WP_Error( 'bc_mcp_restore_failed', __( 'WordPress could not restore the revision.', 'bitwisecode-agent-tools-for-mcp' ) );
-		}
-		return self::ok( self::post_data( get_post( $post->ID ) ) );
 	}
 
 	/**
@@ -796,34 +742,4 @@ final class BC_MCP_Abilities {
 		);
 	}
 
-	/**
-	 * Check url using the native WordPress Abilities API.
-	 *
-	 * @param mixed $input Callback input.
-	 * @return array|WP_Error
-	 */
-	public static function check_url( $input ) {
-		$path = isset( $input['path'] ) ? (string) $input['path'] : '/';
-		if ( '' === $path || '/' !== $path[0] || 0 === strpos( $path, '//' ) || false !== strpos( $path, '\\' ) || false !== strpos( $path, '#' ) ) {
-			return new WP_Error( 'bc_mcp_invalid_path', __( 'Use a root-relative same-site path starting with a single slash.', 'bitwisecode-agent-tools-for-mcp' ) );
-		}
-		$url      = home_url( $path );
-		$response = wp_safe_remote_head(
-			$url,
-			array(
-				'timeout'             => 5,
-				'redirection'         => 0,
-				'limit_response_size' => 2048,
-			)
-		);
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-		return self::ok(
-			array(
-				'url'         => $url,
-				'http_status' => (int) wp_remote_retrieve_response_code( $response ),
-			)
-		);
-	}
 }
