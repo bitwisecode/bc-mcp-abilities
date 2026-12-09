@@ -404,7 +404,6 @@ final class BC_MCP_Abilities {
 	 * @return array
 	 */
 	public static function site_info() {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$theme = wp_get_theme();
 		return self::ok(
 			array(
