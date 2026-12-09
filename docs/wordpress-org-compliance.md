@@ -1,0 +1,41 @@
+# WordPress.org compliance — Phase 1
+
+Baseline: main tree ade686e7a73b515105aa9287d63fc607ee0de493. Internal engineering note, not part of the distributable plugin.
+
+## Static inventory (54 potential abilities; availability depends on configuration)
+
+| Group | Count | Ability slugs | Public candidate decision |
+|---|---:|---|---|
+| Core | 13 | site-info, list-content, get-content, create-draft, update-content, list-revisions, restore-revision, list-media, get-media, update-media-alt, elementor-document, elementor-get-element, check-url | Retain ordinary content/media; restrict site-info to non-sensitive metadata and review check-url |
+| Custom content | 5 | content-types, search-custom-content, get-custom-content, create-custom-draft, update-custom-content | Review allowed types; exclude code, templates affecting site-wide administration, and sensitive system types |
+| Elementor agent | 8 | elementor-validate-json, elementor-export-json, elementor-create-document, elementor-update-settings, elementor-add-element, elementor-delete-element, elementor-move-element, elementor-regenerate-css | Retain bounded ordinary post/page editing; review widget and document allowlists, indirect code and global template changes |
+| Elementor | 2 | elementor-update-text, elementor-undo | Retain bounded content edits |
+| Integrations | 3 | rank-math-read, rank-math-update, upload-image | Retain post SEO and vetted image imports; review URL, MIME, size and capability boundaries |
+| Menus | 4 | list-menus, get-menu, create-menu, add-menu-item | Retain read only if safe; hold theme-option writes from public edition pending classification |
+| Performance | 1 | pagespeed-audit | Retain public-page analysis, with explicit service disclosure |
+| Rank Math redirects | 6 | rankmath-list-redirects, rankmath-check-redirect, rankmath-create-redirect, rankmath-update-redirect, rankmath-delete-redirect, rankmath-bulk-import-redirects | Hold site-wide redirect writes from public edition; review read access and effects on critical paths |
+| Release integrations | 3 | yoast-seo-read, yoast-seo-update, wc-update-prices | Retain bounded post SEO and product prices |
+| Taxonomies | 5 | list-taxonomies, list-taxonomy-terms, get-post-terms, create-taxonomy-term, assign-post-terms | Retain ordinary content taxonomy operations with allowlists |
+| WooCommerce | 4 | wc-products, wc-product, wc-update-stock, wc-order-report | Retain scoped product/inventory and aggregate order reports; review resource-level access |
+
+The admin write catalog contains 27 slugs. No dedicated plugin/theme installation, activation, deletion, arbitrary PHP execution, or user management ability was identified in the registration inventory. This is not proof that administrative effects are impossible through indirect paths.
+
+## Reviewer findings
+
+- Naming: proposed BitwiseCode Agent Tools for MCP, slug bitwisecode-agent-tools-for-mcp. Search results showed no exact match; final availability and reservation are up to WordPress.org.
+- Core include: site_info() included wp-admin/includes/plugin.php without using it; removed.
+- Permissions: the server uses WP_Ability::execute(), which WordPress documents as validating input and checking permission before executing. Native registration attaches can_read/can_write callbacks. All writes currently require manage_options and an enabled ability. Discovery also checks permission. The automated report is not proof of a bypass. Added direct REST execution regression assertions for an editor, admin opt-in and confirmation. CI must pass before making claims to the reviewer.
+- OAuth input: submitted() returns raw POST; request fields, nonce, JSON registration payload and Authorization fallback require focused validation and sanitization work. Preserve exact opaque credentials by rejecting invalid values, not silently altering valid ones.
+- Remote administration: built-in OAuth sets the current WP user to the authorized account; direct site-local endpoint and no central BitwiseCode proxy are documented. Review actual administrative effects across built-in MCP, native Abilities REST and optional MCP Adapter. Public edition must exclude prohibited administrative features from registration, execution, UI, docs and distribution rather than merely hiding them. Apply least privilege and prevent indirect changes through content types, HTML, widgets, URLs, menus and redirects. An independent infrastructure assessment remains required if reviewers classify retained remote operations as administrative.
+- No live site changes, no release submission and no security audit certification.
+
+## Follow-up gates
+
+1. Rename public edition and update text domain, directory/packaging, tests and documentation; decide compatibility of protocol IDs separately.
+2. Sanitize and validate all untrusted inputs and enforce OAuth protocol requirements.
+3. Verify authorization at all execution paths; add role, hidden/disabled ability, confirmation, resource capability and token lifecycle tests.
+4. Establish public-only registration and packaging boundary; exclude administrative code paths and ensure no bypass.
+5. Run PHP lint, WPCS, Plugin Check and real disposable WordPress/MCP integration tests.
+6. Build and inspect final ZIP, submit through WordPress.org, and reply in the existing review thread. Do not claim approval or independent assessment.
+
+Keep main intact until the edition strategy and integration changes are verified.
