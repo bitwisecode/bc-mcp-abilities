@@ -19,8 +19,8 @@ final class BC_MCP_Abilities_Performance {
 	public static function register() {
 		BC_MCP_Abilities::add(
 			'pagespeed-audit',
-			__( 'Run Google PageSpeed Insights', 'bc-mcp-abilities' ),
-			__( 'Read cached Google Lighthouse scores and key metrics for a public path on this WordPress site. Supports mobile and desktop.', 'bc-mcp-abilities' ),
+			__( 'Run Google PageSpeed Insights', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read cached Google Lighthouse scores and key metrics for a public path on this WordPress site. Supports mobile and desktop.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -60,7 +60,7 @@ final class BC_MCP_Abilities_Performance {
 			0 === strpos( $path, '//' ) || false !== strpos( $path, '\\' ) ||
 			false !== strpos( $path, '#' ) || false !== strpos( $path, '@' ) ||
 			preg_match( '~(?:^|/)\\.\\.(?:/|$)|[\\x00-\\x1f]~', $path ) ) {
-			return new WP_Error( 'bc_mcp_performance_path', __( 'Supply a safe root-relative same-site path.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_path', __( 'Supply a safe root-relative same-site path.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return $path;
 	}
@@ -130,7 +130,7 @@ final class BC_MCP_Abilities_Performance {
 	 */
 	public static function audit( $input = array() ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'bc_mcp_performance_forbidden', __( 'Performance diagnostics require an administrator.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_forbidden', __( 'Performance diagnostics require an administrator.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$path = self::clean_path( isset( $input['path'] ) ? $input['path'] : '/' );
 		if ( is_wp_error( $path ) ) {
@@ -140,11 +140,11 @@ final class BC_MCP_Abilities_Performance {
 		$categories = isset( $input['categories'] ) && is_array( $input['categories'] ) ? $input['categories'] : array( 'performance', 'accessibility', 'best-practices', 'seo' );
 		$allowed    = array( 'performance', 'accessibility', 'best-practices', 'seo' );
 		if ( ! $categories || count( $categories ) > 4 || count( array_unique( $categories ) ) !== count( $categories ) || array_diff( $categories, $allowed ) ) {
-			return new WP_Error( 'bc_mcp_performance_categories', __( 'Unsupported Lighthouse categories.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_categories', __( 'Unsupported Lighthouse categories.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$url = home_url( $path );
 		if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) ) {
-			return new WP_Error( 'bc_mcp_performance_https', __( 'A public HTTPS WordPress site is required.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_https', __( 'A public HTTPS WordPress site is required.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$cache_key = 'bc_mcp_psi_' . md5( $url . '|' . $strategy . '|' . implode( ',', $categories ) );
 		$cached    = get_transient( $cache_key );
@@ -174,14 +174,14 @@ final class BC_MCP_Abilities_Performance {
 			)
 		);
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error( 'bc_mcp_performance_network', __( 'PageSpeed Insights request failed.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_network', __( 'PageSpeed Insights request failed.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			return new WP_Error( 'bc_mcp_performance_api', __( 'PageSpeed Insights is unavailable, rate-limited, or returned an error.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_api', __( 'PageSpeed Insights is unavailable, rate-limited, or returned an error.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $decoded ) || empty( $decoded['lighthouseResult'] ) ) {
-			return new WP_Error( 'bc_mcp_performance_result', __( 'PageSpeed Insights returned no valid Lighthouse result.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_performance_result', __( 'PageSpeed Insights returned no valid Lighthouse result.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$result = self::report( $decoded );
 

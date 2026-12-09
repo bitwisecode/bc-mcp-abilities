@@ -121,7 +121,7 @@ final class BC_MCP_Abilities_Audit {
 	 */
 	private static function authorize( $action ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You cannot access BC MCP activity history.', 'bc-mcp-abilities' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You cannot access BitwiseCode Agent Tools activity history.', 'bitwisecode-agent-tools-for-mcp' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $action );
 	}
@@ -134,7 +134,7 @@ final class BC_MCP_Abilities_Audit {
 	public static function clear() {
 		self::authorize( 'bc_mcp_clear_activity' );
 		delete_option( self::OPTION );
-		wp_safe_redirect( add_query_arg( 'page', 'bc-mcp-abilities', admin_url( 'options-general.php' ) ) . '#bc-panel-activity' );
+		wp_safe_redirect( add_query_arg( 'page', 'bitwisecode-agent-tools-for-mcp', admin_url( 'options-general.php' ) ) . '#bc-panel-activity' );
 		exit;
 	}
 

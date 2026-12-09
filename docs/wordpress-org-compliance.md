@@ -39,3 +39,7 @@ The admin write catalog contains 27 slugs. No dedicated plugin/theme installatio
 6. Build and inspect final ZIP, submit through WordPress.org, and reply in the existing review thread. Do not claim approval or independent assessment.
 
 Keep main intact until the edition strategy and integration changes are verified.
+
+## Phase 2 — Naming and packaging
+
+Public name: BitwiseCode Agent Tools for MCP. Public slug, main PHP filename and translation domain: bitwisecode-agent-tools-for-mcp. The existing private repository name, PHP class names, option keys, ability namespace/category, OAuth resource routes and MCP server identifier are intentionally retained for compatibility. Settings page slug changes; local development workflows still use the original repository checkout directory. The public ZIP and Plugin Check build use the new slug. Do not activate both editions simultaneously: they share internal identifiers. The public submission must not be built from main until the compliance boundary is complete. WordPress.org slug reservation is pending.

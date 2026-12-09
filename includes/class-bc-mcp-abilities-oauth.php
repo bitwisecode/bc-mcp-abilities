@@ -760,7 +760,7 @@ final class BC_MCP_Abilities_OAuth {
 	 */
 	public static function admin_revoke_grant() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You cannot manage AI connections.', 'bc-mcp-abilities' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You cannot manage AI connections.', 'bitwisecode-agent-tools-for-mcp' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'bc_mcp_oauth_revoke_grant' );
 		$user_id  = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
@@ -768,7 +768,7 @@ final class BC_MCP_Abilities_OAuth {
 		if ( $user_id && $grant_id ) {
 			self::revoke_grant( $user_id, $grant_id );
 		}
-		wp_safe_redirect( add_query_arg( 'page', 'bc-mcp-abilities', admin_url( 'options-general.php' ) ) . '#bc-panel-connections' );
+		wp_safe_redirect( add_query_arg( 'page', 'bitwisecode-agent-tools-for-mcp', admin_url( 'options-general.php' ) ) . '#bc-panel-connections' );
 		exit;
 	}
 
@@ -779,12 +779,12 @@ final class BC_MCP_Abilities_OAuth {
 	 */
 	public static function admin_revoke_all() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You cannot manage AI connections.', 'bc-mcp-abilities' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You cannot manage AI connections.', 'bitwisecode-agent-tools-for-mcp' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'bc_mcp_oauth_revoke_all' );
 		self::revoke_all();
 		delete_option( self::CLIENTS_OPTION );
-		wp_safe_redirect( add_query_arg( 'page', 'bc-mcp-abilities', admin_url( 'options-general.php' ) ) . '#bc-panel-connections' );
+		wp_safe_redirect( add_query_arg( 'page', 'bitwisecode-agent-tools-for-mcp', admin_url( 'options-general.php' ) ) . '#bc-panel-connections' );
 		exit;
 	}
 
@@ -867,7 +867,7 @@ final class BC_MCP_Abilities_OAuth {
 	private static function client_redirect( $auth, $parameters ) {
 		$url = add_query_arg( rawurlencode_deep( $parameters ), $auth['redirect_uri'] );
 		// Only redirect to the exact URI that was validated against the registration record.
-		wp_redirect( esc_url_raw( $url ), 302, 'BC MCP OAuth' ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Exact registered HTTPS ChatGPT callback.
+		wp_redirect( esc_url_raw( $url ), 302, 'BitwiseCode Agent Tools OAuth' ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Exact registered HTTPS ChatGPT callback.
 		exit;
 	}
 
@@ -957,7 +957,7 @@ final class BC_MCP_Abilities_OAuth {
 			<meta charset="utf-8">
 			<meta name="viewport" content="width=device-width,initial-scale=1">
 			<meta name="robots" content="noindex,nofollow">
-			<title><?php esc_html_e( 'Authorize BC MCP Abilities', 'bc-mcp-abilities' ); ?></title>
+			<title><?php esc_html_e( 'Authorize BitwiseCode Agent Tools for MCP', 'bitwisecode-agent-tools-for-mcp' ); ?></title>
 			<style>
 				body{background:#f6f7f7;color:#1d2327;font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;margin:0;padding:40px 18px}
 				main{max-width:560px;margin:5vh auto;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:32px}
@@ -968,31 +968,31 @@ final class BC_MCP_Abilities_OAuth {
 			</style>
 		</head>
 		<body><main>
-		<h1><?php esc_html_e( 'Connect an AI assistant to this website', 'bc-mcp-abilities' ); ?></h1>
+		<h1><?php esc_html_e( 'Connect an AI assistant to this website', 'bitwisecode-agent-tools-for-mcp' ); ?></h1>
 		<p>
 			<?php
 			printf(
 				/* translators: 1: OAuth client name, 2: site name. */
-				esc_html__( '%1$s is requesting permission to use WordPress abilities on %2$s as your signed-in user.', 'bc-mcp-abilities' ),
+				esc_html__( '%1$s is requesting permission to use WordPress abilities on %2$s as your signed-in user.', 'bitwisecode-agent-tools-for-mcp' ),
 				'<strong>' . esc_html( (string) ( $client['client_name'] ?? 'ChatGPT' ) ) . '</strong>',
 				'<strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>'
 			);
 			?>
 		</p>
 		<dl>
-			<dt><?php esc_html_e( 'Signed in as', 'bc-mcp-abilities' ); ?></dt>
+			<dt><?php esc_html_e( 'Signed in as', 'bitwisecode-agent-tools-for-mcp' ); ?></dt>
 			<dd><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></dd>
-			<dt><?php esc_html_e( 'Website', 'bc-mcp-abilities' ); ?></dt>
+			<dt><?php esc_html_e( 'Website', 'bitwisecode-agent-tools-for-mcp' ); ?></dt>
 			<dd><?php echo esc_html( home_url( '/' ) ); ?></dd>
-			<dt><?php esc_html_e( 'Returns to', 'bc-mcp-abilities' ); ?></dt>
+			<dt><?php esc_html_e( 'Returns to', 'bitwisecode-agent-tools-for-mcp' ); ?></dt>
 			<dd><code><?php echo esc_html( $auth['redirect_uri'] ); ?></code></dd>
-			<dt><?php esc_html_e( 'Client registered', 'bc-mcp-abilities' ); ?></dt>
+			<dt><?php esc_html_e( 'Client registered', 'bitwisecode-agent-tools-for-mcp' ); ?></dt>
 			<dd><?php echo esc_html( $created ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $created ) : '—' ); ?></dd>
-			<dt><?php esc_html_e( 'Requested access', 'bc-mcp-abilities' ); ?></dt>
+			<dt><?php esc_html_e( 'Requested access', 'bitwisecode-agent-tools-for-mcp' ); ?></dt>
 			<dd><?php echo esc_html( $auth['scope'] ); ?></dd>
 		</dl>
-		<p class="warn"><?php esc_html_e( 'Only approve if you started this connection yourself, just now, from your AI assistant. If you did not, choose Deny.', 'bc-mcp-abilities' ); ?></p>
-		<p class="note"><?php esc_html_e( 'Your existing WordPress permissions still apply. Write abilities remain disabled unless the site administrator enables them individually. An administrator can disconnect assistants at any time.', 'bc-mcp-abilities' ); ?></p>
+		<p class="warn"><?php esc_html_e( 'Only approve if you started this connection yourself, just now, from your AI assistant. If you did not, choose Deny.', 'bitwisecode-agent-tools-for-mcp' ); ?></p>
+		<p class="note"><?php esc_html_e( 'Your existing WordPress permissions still apply. Write abilities remain disabled unless the site administrator enables them individually. An administrator can disconnect assistants at any time.', 'bitwisecode-agent-tools-for-mcp' ); ?></p>
 		<form method="post" action="<?php echo esc_url( self::authorize_url() ); ?>">
 			<?php
 			foreach ( array( 'client_id', 'redirect_uri', 'resource', 'scope', 'state' ) as $field ) {
@@ -1003,10 +1003,10 @@ final class BC_MCP_Abilities_OAuth {
 			<input type="hidden" name="code_challenge" value="<?php echo esc_attr( $auth['challenge'] ); ?>">
 			<input type="hidden" name="code_challenge_method" value="S256">
 			<?php wp_nonce_field( 'bc_mcp_oauth_consent_' . $auth['client_id'] ); ?>
-			<button class="allow" type="submit" name="bc_decision" value="approve"><?php esc_html_e( 'Authorize', 'bc-mcp-abilities' ); ?></button>
-			<button class="deny" type="submit" name="bc_decision" value="deny"><?php esc_html_e( 'Deny', 'bc-mcp-abilities' ); ?></button>
+			<button class="allow" type="submit" name="bc_decision" value="approve"><?php esc_html_e( 'Authorize', 'bitwisecode-agent-tools-for-mcp' ); ?></button>
+			<button class="deny" type="submit" name="bc_decision" value="deny"><?php esc_html_e( 'Deny', 'bitwisecode-agent-tools-for-mcp' ); ?></button>
 		</form>
-		<p class="note"><a href="<?php echo esc_url( wp_logout_url( self::authorization_request_url( $auth ) ) ); ?>"><?php esc_html_e( 'Not you? Sign in as a different user', 'bc-mcp-abilities' ); ?></a></p>
+		<p class="note"><a href="<?php echo esc_url( wp_logout_url( self::authorization_request_url( $auth ) ) ); ?>"><?php esc_html_e( 'Not you? Sign in as a different user', 'bitwisecode-agent-tools-for-mcp' ); ?></a></p>
 		</main></body></html>
 		<?php
 		exit;

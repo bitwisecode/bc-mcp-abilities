@@ -54,8 +54,8 @@ final class BC_MCP_Abilities {
 		wp_register_ability_category(
 			'bc-mcp-abilities',
 			array(
-				'label'       => __( 'BC MCP Abilities', 'bc-mcp-abilities' ),
-				'description' => __( 'Secure WordPress management abilities by BitwiseCode.', 'bc-mcp-abilities' ),
+				'label'       => __( 'BitwiseCode Agent Tools for MCP', 'bitwisecode-agent-tools-for-mcp' ),
+				'description' => __( 'Secure WordPress management abilities by BitwiseCode.', 'bitwisecode-agent-tools-for-mcp' ),
 			)
 		);
 	}
@@ -364,7 +364,7 @@ final class BC_MCP_Abilities {
 	private static function permitted_post( $id ) {
 		$post = get_post( absint( $id ) );
 		if ( ! $post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_post_forbidden', __( 'Post unavailable or editing not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_post_forbidden', __( 'Post unavailable or editing not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return $post;
 	}
@@ -474,7 +474,7 @@ final class BC_MCP_Abilities {
 	public static function create_draft( $input ) {
 		$type = isset( $input['post_type'] ) ? $input['post_type'] : '';
 		if ( ! in_array( $type, array( 'post', 'page' ), true ) || ! current_user_can( get_post_type_object( $type )->cap->create_posts ) ) {
-			return new WP_Error( 'bc_mcp_create_forbidden', __( 'Not allowed to create this post type.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_create_forbidden', __( 'Not allowed to create this post type.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$id = wp_insert_post(
 			array(
@@ -504,7 +504,7 @@ final class BC_MCP_Abilities {
 			return $post;
 		}
 		if ( ! hash_equals( self::revision( $post ), (string) $input['revision'] ) ) {
-			return new WP_Error( 'bc_mcp_revision_conflict', __( 'Content changed since it was read. Fetch a fresh revision before retrying.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_revision_conflict', __( 'Content changed since it was read. Fetch a fresh revision before retrying.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$updates = array( 'ID' => $post->ID );
 		foreach ( array(
@@ -517,7 +517,7 @@ final class BC_MCP_Abilities {
 			}
 		}
 		if ( 1 === count( $updates ) ) {
-			return new WP_Error( 'bc_mcp_empty_update', __( 'Supply at least one content field to update.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_empty_update', __( 'Supply at least one content field to update.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$id = wp_update_post( wp_slash( $updates ), true );
 		return is_wp_error( $id ) ? $id : self::ok( self::post_data( get_post( $id ) ) );
@@ -565,19 +565,19 @@ final class BC_MCP_Abilities {
 			return $post;
 		}
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_restore_forbidden', __( 'Not allowed to restore this post.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_restore_forbidden', __( 'Not allowed to restore this post.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( ! hash_equals( self::revision( $post ), (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_revision_conflict', __( 'Post changed since it was read. Read the post again.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_revision_conflict', __( 'Post changed since it was read. Read the post again.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$revision_id = absint( $input['revision_id'] );
 		$revision    = wp_get_post_revision( $revision_id );
 		if ( ! $revision || (int) $revision->post_parent !== (int) $post->ID ) {
-			return new WP_Error( 'bc_mcp_revision_missing', __( 'Revision does not belong to this post.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_revision_missing', __( 'Revision does not belong to this post.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$restored_id = wp_restore_post_revision( $revision_id );
 		if ( ! $restored_id || is_wp_error( $restored_id ) ) {
-			return new WP_Error( 'bc_mcp_restore_failed', __( 'WordPress could not restore the revision.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_restore_failed', __( 'WordPress could not restore the revision.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return self::ok( self::post_data( get_post( $post->ID ) ) );
 	}
@@ -627,7 +627,7 @@ final class BC_MCP_Abilities {
 		$id   = absint( $input['attachment_id'] );
 		$post = get_post( $id );
 		if ( ! $post || 'attachment' !== $post->post_type || ! current_user_can( 'edit_post', $id ) ) {
-			return new WP_Error( 'bc_mcp_media_forbidden', __( 'Attachment unavailable or editing not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_media_forbidden', __( 'Attachment unavailable or editing not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return self::ok(
 			array(
@@ -652,7 +652,7 @@ final class BC_MCP_Abilities {
 		$id   = absint( $input['attachment_id'] );
 		$post = get_post( $id );
 		if ( ! $post || 'attachment' !== $post->post_type || ! wp_attachment_is_image( $id ) || ! current_user_can( 'edit_post', $id ) ) {
-			return new WP_Error( 'bc_mcp_media_forbidden', __( 'Image unavailable or editing not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_media_forbidden', __( 'Image unavailable or editing not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$alt = sanitize_text_field( $input['alt_text'] );
 		update_post_meta( $id, '_wp_attachment_image_alt', $alt );
@@ -676,12 +676,12 @@ final class BC_MCP_Abilities {
 			return $post;
 		}
 		if ( ! did_action( 'elementor/loaded' ) ) {
-			return new WP_Error( 'bc_mcp_elementor_missing', __( 'Elementor must be active.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_missing', __( 'Elementor must be active.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$raw  = get_post_meta( $post->ID, '_elementor_data', true );
 		$tree = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
 		if ( ! is_array( $tree ) ) {
-			return new WP_Error( 'bc_mcp_elementor_invalid', __( 'Elementor document has no valid element tree.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_invalid', __( 'Elementor document has no valid element tree.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return self::ok(
 			array(
@@ -735,11 +735,11 @@ final class BC_MCP_Abilities {
 		}
 		$id = (string) $input['element_id'];
 		if ( ! preg_match( '/^[a-zA-Z0-9_-]{1,64}$/', $id ) ) {
-			return new WP_Error( 'bc_mcp_elementor_bad_id', __( 'Invalid element ID.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_bad_id', __( 'Invalid element ID.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$element = self::find_element( $document['data']['elements'], $id );
 		if ( null === $element ) {
-			return new WP_Error( 'bc_mcp_elementor_not_found', __( 'Element not found.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_not_found', __( 'Element not found.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return self::ok(
 			array(
@@ -759,7 +759,7 @@ final class BC_MCP_Abilities {
 	public static function check_url( $input ) {
 		$path = isset( $input['path'] ) ? (string) $input['path'] : '/';
 		if ( '' === $path || '/' !== $path[0] || 0 === strpos( $path, '//' ) || false !== strpos( $path, '\\' ) || false !== strpos( $path, '#' ) ) {
-			return new WP_Error( 'bc_mcp_invalid_path', __( 'Use a root-relative same-site path starting with a single slash.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_invalid_path', __( 'Use a root-relative same-site path starting with a single slash.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$url      = home_url( $path );
 		$response = wp_safe_remote_head(

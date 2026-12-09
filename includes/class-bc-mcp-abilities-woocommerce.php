@@ -24,8 +24,8 @@ final class BC_MCP_Abilities_WooCommerce {
 
 		BC_MCP_Abilities::add(
 			'wc-products',
-			__( 'Search WooCommerce Products', 'bc-mcp-abilities' ),
-			__( 'Search a limited set of WooCommerce products, showing SKU, price and inventory information.', 'bc-mcp-abilities' ),
+			__( 'Search WooCommerce Products', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Search a limited set of WooCommerce products, showing SKU, price and inventory information.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -44,8 +44,8 @@ final class BC_MCP_Abilities_WooCommerce {
 
 		BC_MCP_Abilities::add(
 			'wc-product',
-			__( 'Read WooCommerce Product', 'bc-mcp-abilities' ),
-			__( 'Get safe product, variation and stock details for a WooCommerce product.', 'bc-mcp-abilities' ),
+			__( 'Read WooCommerce Product', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Get safe product, variation and stock details for a WooCommerce product.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array( 'product_id' => $int ),
@@ -57,8 +57,8 @@ final class BC_MCP_Abilities_WooCommerce {
 
 		BC_MCP_Abilities::add(
 			'wc-update-stock',
-			__( 'Update WooCommerce Product Stock', 'bc-mcp-abilities' ),
-			__( 'Set inventory for a stock-managed product or variation using an expected stock revision token.', 'bc-mcp-abilities' ),
+			__( 'Update WooCommerce Product Stock', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Set inventory for a stock-managed product or variation using an expected stock revision token.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -79,8 +79,8 @@ final class BC_MCP_Abilities_WooCommerce {
 
 		BC_MCP_Abilities::add(
 			'wc-order-report',
-			__( 'WooCommerce Order Report', 'bc-mcp-abilities' ),
-			__( 'Read order statuses and totals without customer names, emails, addresses or payment metadata.', 'bc-mcp-abilities' ),
+			__( 'WooCommerce Order Report', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read order statuses and totals without customer names, emails, addresses or payment metadata.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -117,10 +117,10 @@ final class BC_MCP_Abilities_WooCommerce {
 	 */
 	private static function check_products() {
 		if ( ! function_exists( 'wc_get_product' ) || ! function_exists( 'wc_get_products' ) ) {
-			return new WP_Error( 'bc_mcp_woocommerce_missing', __( 'WooCommerce is not active.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_woocommerce_missing', __( 'WooCommerce is not active.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( ! current_user_can( 'edit_products' ) && ! current_user_can( 'manage_woocommerce' ) ) {
-			return new WP_Error( 'bc_mcp_woocommerce_denied', __( 'Product management permission is required.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_woocommerce_denied', __( 'Product management permission is required.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return null;
 	}
@@ -184,25 +184,25 @@ final class BC_MCP_Abilities_WooCommerce {
 		$id      = absint( $input['product_id'] );
 		$product = wc_get_product( $id );
 		if ( ! $product || ! in_array( $product->get_type(), array( 'simple', 'variation' ), true ) ) {
-			return new WP_Error( 'bc_mcp_stock_type', __( 'This ability supports simple products and individually managed variations only.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_stock_type', __( 'This ability supports simple products and individually managed variations only.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 
 		$permission_id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $id;
 		if ( ! current_user_can( 'edit_post', $permission_id ) || ! current_user_can( 'manage_woocommerce' ) ) {
-			return new WP_Error( 'bc_mcp_stock_denied', __( 'Permission to manage this inventory item is required.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_stock_denied', __( 'Permission to manage this inventory item is required.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 
 		if ( true !== $product->get_manage_stock() || null === $product->get_stock_quantity() ) {
-			return new WP_Error( 'bc_mcp_stock_unmanaged', __( 'Enable individual stock management for this item in WooCommerce first.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_stock_unmanaged', __( 'Enable individual stock management for this item in WooCommerce first.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( ! hash_equals( self::inventory_revision( $product ), (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_stock_conflict', __( 'Product stock has changed since it was read.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_stock_conflict', __( 'Product stock has changed since it was read.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 
 		$quantity = (int) $input['stock_quantity'];
 		$updated  = wc_update_product_stock( $product, $quantity, 'set' );
 		if ( null === $updated || false === $updated ) {
-			return new WP_Error( 'bc_mcp_stock_failed', __( 'WooCommerce could not update the inventory level.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_stock_failed', __( 'WooCommerce could not update the inventory level.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$fresh = wc_get_product( $id );
 		return self::ok( self::product_summary( $fresh ) );
@@ -262,7 +262,7 @@ final class BC_MCP_Abilities_WooCommerce {
 		$id      = absint( $input['product_id'] );
 		$product = wc_get_product( $id );
 		if ( ! $product || ! current_user_can( 'edit_post', $id ) ) {
-			return new WP_Error( 'bc_mcp_product_missing', __( 'Product unavailable or editing is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_product_missing', __( 'Product unavailable or editing is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$details = self::product_summary( $product );
 		if ( $product->is_type( 'variable' ) ) {
@@ -279,15 +279,15 @@ final class BC_MCP_Abilities_WooCommerce {
 	 */
 	public static function orders( $input ) {
 		if ( ! function_exists( 'wc_get_orders' ) ) {
-			return new WP_Error( 'bc_mcp_woocommerce_missing', __( 'WooCommerce is not active.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_woocommerce_missing', __( 'WooCommerce is not active.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			return new WP_Error( 'bc_mcp_order_denied', __( 'WooCommerce management permission is required.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_order_denied', __( 'WooCommerce management permission is required.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$allowed = array( 'pending', 'processing', 'on-hold', 'completed', 'cancelled', 'refunded', 'failed' );
 		$status  = isset( $input['status'] ) ? sanitize_key( $input['status'] ) : '';
 		if ( $status && ! in_array( $status, $allowed, true ) ) {
-			return new WP_Error( 'bc_mcp_order_status', __( 'Unknown order status filter.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_order_status', __( 'Unknown order status filter.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$args = array(
 			'limit'   => isset( $input['per_page'] ) ? min( 25, max( 1, absint( $input['per_page'] ) ) ) : 10,

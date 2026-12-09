@@ -28,33 +28,33 @@ final class BC_MCP_Abilities_Admin {
 	 */
 	public static function writable_abilities() {
 		return array(
-			'create-draft'                   => __( 'Create WordPress post and page drafts', 'bc-mcp-abilities' ),
-			'update-content'                 => __( 'Update posts and pages without overwriting newer changes', 'bc-mcp-abilities' ),
-			'restore-revision'               => __( 'Restore an earlier version of a post or page', 'bc-mcp-abilities' ),
-			'elementor-update-text'          => __( 'Edit text in supported Elementor widgets with an undo option', 'bc-mcp-abilities' ),
-			'elementor-undo'                 => __( 'Undo the last recorded Elementor text update', 'bc-mcp-abilities' ),
-			'wc-update-stock'                => __( 'Adjust stock for eligible WooCommerce products with change protection', 'bc-mcp-abilities' ),
-			'create-taxonomy-term'           => __( 'Create categories, tags, and supported custom terms', 'bc-mcp-abilities' ),
-			'assign-post-terms'              => __( 'Update categories and tags on a post without overwriting newer changes', 'bc-mcp-abilities' ),
-			'create-menu'                    => __( 'Create a new WordPress navigation menu', 'bc-mcp-abilities' ),
-			'add-menu-item'                  => __( 'Add pages, posts, or supported terms to an existing navigation menu', 'bc-mcp-abilities' ),
-			'rank-math-update'               => __( 'Update SEO titles, descriptions, and focus keywords in Rank Math', 'bc-mcp-abilities' ),
-			'rankmath-create-redirect'       => __( 'Create a new exact-match Rank Math 301 redirection', 'bc-mcp-abilities' ),
-			'rankmath-update-redirect'       => __( 'Update an existing Rank Math redirect with revision protection', 'bc-mcp-abilities' ),
-			'rankmath-delete-redirect'       => __( 'Permanently remove an existing Rank Math redirect with revision protection', 'bc-mcp-abilities' ),
-			'rankmath-bulk-import-redirects' => __( 'Preview or import up to 50 Rank Math redirects with duplicate checks', 'bc-mcp-abilities' ),
-			'yoast-seo-update'               => __( 'Update SEO titles, descriptions, and focus keywords in Yoast SEO', 'bc-mcp-abilities' ),
-			'wc-update-prices'               => __( 'Update regular and sale prices for an individual WooCommerce product or variation', 'bc-mcp-abilities' ),
-			'upload-image'                   => __( 'Import images from secure public web links into the Media Library', 'bc-mcp-abilities' ),
-			'update-media-alt'               => __( 'Update image alternative text', 'bc-mcp-abilities' ),
-			'create-custom-draft'            => __( 'Create drafts in supported custom content types', 'bc-mcp-abilities' ),
-			'update-custom-content'          => __( 'Update custom content without overwriting newer changes', 'bc-mcp-abilities' ),
-			'elementor-create-document'      => __( 'Create a draft post or page for editing with Elementor', 'bc-mcp-abilities' ),
-			'elementor-update-settings'      => __( 'Change supported Elementor widget settings with an undo option', 'bc-mcp-abilities' ),
-			'elementor-add-element'          => __( 'Add supported Elementor widgets and containers', 'bc-mcp-abilities' ),
-			'elementor-delete-element'       => __( 'Remove Elementor elements with a recovery option', 'bc-mcp-abilities' ),
-			'elementor-move-element'         => __( 'Reorder or move Elementor elements', 'bc-mcp-abilities' ),
-			'elementor-regenerate-css'       => __( 'Refresh styles for an Elementor page or post', 'bc-mcp-abilities' ),
+			'create-draft'                   => __( 'Create WordPress post and page drafts', 'bitwisecode-agent-tools-for-mcp' ),
+			'update-content'                 => __( 'Update posts and pages without overwriting newer changes', 'bitwisecode-agent-tools-for-mcp' ),
+			'restore-revision'               => __( 'Restore an earlier version of a post or page', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-update-text'          => __( 'Edit text in supported Elementor widgets with an undo option', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-undo'                 => __( 'Undo the last recorded Elementor text update', 'bitwisecode-agent-tools-for-mcp' ),
+			'wc-update-stock'                => __( 'Adjust stock for eligible WooCommerce products with change protection', 'bitwisecode-agent-tools-for-mcp' ),
+			'create-taxonomy-term'           => __( 'Create categories, tags, and supported custom terms', 'bitwisecode-agent-tools-for-mcp' ),
+			'assign-post-terms'              => __( 'Update categories and tags on a post without overwriting newer changes', 'bitwisecode-agent-tools-for-mcp' ),
+			'create-menu'                    => __( 'Create a new WordPress navigation menu', 'bitwisecode-agent-tools-for-mcp' ),
+			'add-menu-item'                  => __( 'Add pages, posts, or supported terms to an existing navigation menu', 'bitwisecode-agent-tools-for-mcp' ),
+			'rank-math-update'               => __( 'Update SEO titles, descriptions, and focus keywords in Rank Math', 'bitwisecode-agent-tools-for-mcp' ),
+			'rankmath-create-redirect'       => __( 'Create a new exact-match Rank Math 301 redirection', 'bitwisecode-agent-tools-for-mcp' ),
+			'rankmath-update-redirect'       => __( 'Update an existing Rank Math redirect with revision protection', 'bitwisecode-agent-tools-for-mcp' ),
+			'rankmath-delete-redirect'       => __( 'Permanently remove an existing Rank Math redirect with revision protection', 'bitwisecode-agent-tools-for-mcp' ),
+			'rankmath-bulk-import-redirects' => __( 'Preview or import up to 50 Rank Math redirects with duplicate checks', 'bitwisecode-agent-tools-for-mcp' ),
+			'yoast-seo-update'               => __( 'Update SEO titles, descriptions, and focus keywords in Yoast SEO', 'bitwisecode-agent-tools-for-mcp' ),
+			'wc-update-prices'               => __( 'Update regular and sale prices for an individual WooCommerce product or variation', 'bitwisecode-agent-tools-for-mcp' ),
+			'upload-image'                   => __( 'Import images from secure public web links into the Media Library', 'bitwisecode-agent-tools-for-mcp' ),
+			'update-media-alt'               => __( 'Update image alternative text', 'bitwisecode-agent-tools-for-mcp' ),
+			'create-custom-draft'            => __( 'Create drafts in supported custom content types', 'bitwisecode-agent-tools-for-mcp' ),
+			'update-custom-content'          => __( 'Update custom content without overwriting newer changes', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-create-document'      => __( 'Create a draft post or page for editing with Elementor', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-update-settings'      => __( 'Change supported Elementor widget settings with an undo option', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-add-element'          => __( 'Add supported Elementor widgets and containers', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-delete-element'       => __( 'Remove Elementor elements with a recovery option', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-move-element'         => __( 'Reorder or move Elementor elements', 'bitwisecode-agent-tools-for-mcp' ),
+			'elementor-regenerate-css'       => __( 'Refresh styles for an Elementor page or post', 'bitwisecode-agent-tools-for-mcp' ),
 		);
 	}
 
@@ -76,10 +76,10 @@ final class BC_MCP_Abilities_Admin {
 	 */
 	public static function menu() {
 		add_options_page(
-			__( 'BC MCP Abilities', 'bc-mcp-abilities' ),
-			__( 'BC MCP Abilities', 'bc-mcp-abilities' ),
+			__( 'BitwiseCode Agent Tools for MCP', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'BitwiseCode Agent Tools for MCP', 'bitwisecode-agent-tools-for-mcp' ),
 			'manage_options',
-			'bc-mcp-abilities',
+			'bitwisecode-agent-tools-for-mcp',
 			array( __CLASS__, 'render' )
 		);
 	}
@@ -91,18 +91,18 @@ final class BC_MCP_Abilities_Admin {
 	 * @return void
 	 */
 	public static function enqueue_assets( $hook_suffix ) {
-		if ( 'settings_page_bc-mcp-abilities' !== $hook_suffix || ! current_user_can( 'manage_options' ) ) {
+		if ( 'settings_page_bitwisecode-agent-tools-for-mcp' !== $hook_suffix || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		wp_enqueue_style(
 			'bc-mcp-settings',
-			plugins_url( 'assets/admin.css', dirname( __DIR__ ) . '/bc-mcp-abilities.php' ),
+			plugins_url( 'assets/admin.css', dirname( __DIR__ ) . '/bitwisecode-agent-tools-for-mcp.php' ),
 			array(),
 			BC_MCP_ABILITIES_VERSION
 		);
 		wp_enqueue_script(
 			'bc-mcp-settings',
-			plugins_url( 'assets/admin.js', dirname( __DIR__ ) . '/bc-mcp-abilities.php' ),
+			plugins_url( 'assets/admin.js', dirname( __DIR__ ) . '/bitwisecode-agent-tools-for-mcp.php' ),
 			array(),
 			BC_MCP_ABILITIES_VERSION,
 			true
@@ -111,9 +111,9 @@ final class BC_MCP_Abilities_Admin {
 			'bc-mcp-settings',
 			'bcMcpSettings',
 			array(
-				'copied'        => __( 'Copied!', 'bc-mcp-abilities' ),
-				'confirmClear'  => __( 'Permanently clear the stored BC MCP activity history?', 'bc-mcp-abilities' ),
-				'confirmRevoke' => __( 'Disconnect every connected AI assistant? Users will need to connect again.', 'bc-mcp-abilities' ),
+				'copied'        => __( 'Copied!', 'bitwisecode-agent-tools-for-mcp' ),
+				'confirmClear'  => __( 'Permanently clear the stored BitwiseCode Agent Tools activity history?', 'bitwisecode-agent-tools-for-mcp' ),
+				'confirmRevoke' => __( 'Disconnect every connected AI assistant? Users will need to connect again.', 'bitwisecode-agent-tools-for-mcp' ),
 			)
 		);
 	}
@@ -129,7 +129,7 @@ final class BC_MCP_Abilities_Admin {
 			self::READ_DISABLED_OPTION,
 			array(
 				'type'              => 'array',
-				'description'       => __( 'First-party read abilities hidden from all AI clients.', 'bc-mcp-abilities' ),
+				'description'       => __( 'First-party read abilities hidden from all AI clients.', 'bitwisecode-agent-tools-for-mcp' ),
 				'default'           => array(),
 				'sanitize_callback' => array( __CLASS__, 'sanitize_disabled_reads' ),
 				'show_in_rest'      => false,
@@ -140,7 +140,7 @@ final class BC_MCP_Abilities_Admin {
 			self::OPTION,
 			array(
 				'type'              => 'array',
-				'description'       => __( 'Allowed AI-facing write abilities.', 'bc-mcp-abilities' ),
+				'description'       => __( 'Allowed AI-facing write abilities.', 'bitwisecode-agent-tools-for-mcp' ),
 				'default'           => array(),
 				'sanitize_callback' => array( __CLASS__, 'sanitize' ),
 				'show_in_rest'      => false,

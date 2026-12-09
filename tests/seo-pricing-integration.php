@@ -76,7 +76,7 @@ $assert( '100% cotton' === get_post_meta( $post_id, '_yoast_wpseo_focuskw', true
 // WooCommerce must see the HPOS compatibility declaration.
 if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) && method_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil', 'get_compatible_plugins_for_feature' ) ) {
 	$hpos = \Automattic\WooCommerce\Utilities\FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' );
-	$assert( in_array( 'bc-mcp-abilities/bc-mcp-abilities.php', (array) ( $hpos['compatible'] ?? array() ), true ), 'Plugin must be declared HPOS compatible.' );
+	$assert( in_array( plugin_basename( dirname( __DIR__ ) . '/bitwisecode-agent-tools-for-mcp.php' ), (array) ( $hpos['compatible'] ?? array() ), true ), 'Plugin must be declared HPOS compatible.' );
 }
 
 

@@ -53,16 +53,16 @@ final class BC_MCP_Abilities_Content {
 
 		BC_MCP_Abilities::add(
 			'content-types',
-			__( 'List Editable Content Types', 'bc-mcp-abilities' ),
-			__( 'List ordinary WordPress and publicly visible custom post types that the current user is allowed to edit.', 'bc-mcp-abilities' ),
+			__( 'List Editable Content Types', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'List ordinary WordPress and publicly visible custom post types that the current user is allowed to edit.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(),
 			array( __CLASS__, 'types' )
 		);
 
 		BC_MCP_Abilities::add(
 			'search-custom-content',
-			__( 'Search Visible WordPress Content', 'bc-mcp-abilities' ),
-			__( 'Search posts, pages or eligible public custom post types with individual resource permission checks.', 'bc-mcp-abilities' ),
+			__( 'Search Visible WordPress Content', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Search posts, pages or eligible public custom post types with individual resource permission checks.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'search'    => array(
@@ -89,16 +89,16 @@ final class BC_MCP_Abilities_Content {
 
 		BC_MCP_Abilities::add(
 			'get-custom-content',
-			__( 'Read WordPress Custom Content', 'bc-mcp-abilities' ),
-			__( 'Read an eligible post, page or custom post type item with a revision hash, without protected metadata.', 'bc-mcp-abilities' ),
+			__( 'Read WordPress Custom Content', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read an eligible post, page or custom post type item with a revision hash, without protected metadata.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema( array( 'post_id' => $int ), array( 'post_id' ) ),
 			array( __CLASS__, 'get' )
 		);
 
 		BC_MCP_Abilities::add(
 			'create-custom-draft',
-			__( 'Create Custom Post Type Draft', 'bc-mcp-abilities' ),
-			__( 'Create a draft in an eligible custom post type; never publish or grant capabilities.', 'bc-mcp-abilities' ),
+			__( 'Create Custom Post Type Draft', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Create a draft in an eligible custom post type; never publish or grant capabilities.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'post_type' => array(
@@ -128,8 +128,8 @@ final class BC_MCP_Abilities_Content {
 
 		BC_MCP_Abilities::add(
 			'update-custom-content',
-			__( 'Update Custom WordPress Content', 'bc-mcp-abilities' ),
-			__( 'Edit an existing eligible custom post with an exact revision token; cannot change its status or type.', 'bc-mcp-abilities' ),
+			__( 'Update Custom WordPress Content', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Edit an existing eligible custom post with an exact revision token; cannot change its status or type.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'post_id'  => $int,
@@ -218,7 +218,7 @@ final class BC_MCP_Abilities_Content {
 	private static function permitted_post( $post_id ) {
 		$post = get_post( absint( $post_id ) );
 		if ( ! $post || ! isset( self::editable_types()[ $post->post_type ] ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_content_denied', __( 'This content is unavailable or editing is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_content_denied', __( 'This content is unavailable or editing is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return $post;
 	}
@@ -260,7 +260,7 @@ final class BC_MCP_Abilities_Content {
 		$types = self::editable_types();
 		$type  = sanitize_key( (string) ( $input['post_type'] ?? 'any' ) );
 		if ( 'any' !== $type && ! isset( $types[ $type ] ) ) {
-			return new WP_Error( 'bc_mcp_content_type_denied', __( 'That custom content type is not editable or available.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_content_type_denied', __( 'That custom content type is not editable or available.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( empty( $types ) ) {
 			return self::ok( array( 'posts' => array() ) );
@@ -332,7 +332,7 @@ final class BC_MCP_Abilities_Content {
 		$type  = sanitize_key( $input['post_type'] );
 		$types = self::editable_types();
 		if ( ! isset( $types[ $type ] ) || ! isset( $types[ $type ]->cap->create_posts ) || ! current_user_can( $types[ $type ]->cap->create_posts ) ) {
-			return new WP_Error( 'bc_mcp_content_create_denied', __( 'You cannot create drafts in that post type.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_content_create_denied', __( 'You cannot create drafts in that post type.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$values = array(
 			'post_type'    => $type,
@@ -370,7 +370,7 @@ final class BC_MCP_Abilities_Content {
 			return $post;
 		}
 		if ( ! hash_equals( self::revision( $post ), (string) $input['revision'] ) ) {
-			return new WP_Error( 'bc_mcp_content_conflict', __( 'This post has changed. Read it again before editing.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_content_conflict', __( 'This post has changed. Read it again before editing.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$values = array( 'ID' => $post->ID );
 		foreach ( array( 'title', 'excerpt', 'content' ) as $key ) {
@@ -386,7 +386,7 @@ final class BC_MCP_Abilities_Content {
 			$values[ $property[ $key ] ] = wp_slash( $clean );
 		}
 		if ( 1 === count( $values ) ) {
-			return new WP_Error( 'bc_mcp_content_no_changes', __( 'No supported fields were supplied.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_content_no_changes', __( 'No supported fields were supplied.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$result = wp_update_post( $values, true );
 		if ( is_wp_error( $result ) ) {

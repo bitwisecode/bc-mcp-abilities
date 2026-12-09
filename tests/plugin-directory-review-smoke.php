@@ -38,7 +38,10 @@ foreach (
 	$assert( false !== strpos( $readme, $required ), 'Required public documentation is missing: ' . $required );
 }
 
-$header = get_file_data( $plugin_dir . '/bc-mcp-abilities.php', array( 'Version' => 'Version' ) );
+$header = get_file_data( $plugin_dir . '/bitwisecode-agent-tools-for-mcp.php', array( 'Version' => 'Version', 'Name' => 'Plugin Name', 'TextDomain' => 'Text Domain' ) );
+$assert( 'BitwiseCode Agent Tools for MCP' === $header['Name'], 'Public plugin name must match the requested WordPress.org name.' );
+$assert( 'bitwisecode-agent-tools-for-mcp' === $header['TextDomain'], 'Text domain must match the requested WordPress.org slug.' );
+$assert( 0 === strpos( $readme, '=== BitwiseCode Agent Tools for MCP ===' ), 'Readme title must match the plugin header.' );
 $assert( isset( $header['Version'] ) && BC_MCP_ABILITIES_VERSION === $header['Version'], 'Plugin version header and constant must agree.' );
 $assert( false !== strpos( $readme, 'Stable tag: ' . $header['Version'] ), 'Readme stable tag and plugin header must agree.' );
 $assert( '1.0.0' === $header['Version'], 'The WordPress.org submission build must declare stable version 1.0.0.' );
@@ -68,7 +71,7 @@ $assert( is_string( $js ) && false !== strpos( $js, '(function () {' ), 'Admin J
 
 // Shipped files must not mention internal projects, reviews or test hosts.
 $shipped = array_merge(
-	array( $plugin_dir . '/bc-mcp-abilities.php', $plugin_dir . '/readme.txt', $plugin_dir . '/uninstall.php', $plugin_dir . '/assets/admin.js', $plugin_dir . '/assets/admin.css' ),
+	array( $plugin_dir . '/bitwisecode-agent-tools-for-mcp.php', $plugin_dir . '/readme.txt', $plugin_dir . '/uninstall.php', $plugin_dir . '/assets/admin.js', $plugin_dir . '/assets/admin.css' ),
 	glob( $plugin_dir . '/includes/*.php' )
 );
 foreach ( $shipped as $file ) {

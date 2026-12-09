@@ -1,13 +1,13 @@
 <?php
 /**
- * Plugin Name: BC MCP Abilities
+ * Plugin Name: BitwiseCode Agent Tools for MCP
  * Plugin URI: https://github.com/bitwisecode/bc-mcp-abilities
  * Description: Independent, permission-checked WordPress Abilities for AI agents. Optional MCP Adapter integration.
  * Version: 1.0.0
  * Author: BitwiseCode
  * Author URI: https://bitwisecode.com
  * License: GPLv2 or later
- * Text Domain: bc-mcp-abilities
+ * Text Domain: bitwisecode-agent-tools-for-mcp
  * Requires at least: 6.9
  * Requires PHP: 7.4
  *

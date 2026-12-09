@@ -1,4 +1,4 @@
-/* Progressive enhancement for the BC MCP settings dashboard. No network calls. */
+/* Progressive enhancement for the BitwiseCode Agent Tools settings dashboard. No network calls. */
 (function () {
 	'use strict';
 	var root = document.getElementById('bc-mcp-admin');
@@ -150,7 +150,7 @@
 
 	Array.prototype.slice.call(root.querySelectorAll('[data-bc-clear-activity]')).forEach(function (form) {
 		form.addEventListener('submit', function (event) {
-			if (!window.confirm(text('confirmClear', 'Permanently clear the stored BC MCP activity history?'))) {
+			if (!window.confirm(text('confirmClear', 'Permanently clear the stored BitwiseCode Agent Tools activity history?'))) {
 				event.preventDefault();
 			}
 		});

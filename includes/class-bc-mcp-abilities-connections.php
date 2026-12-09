@@ -48,7 +48,7 @@ final class BC_MCP_Abilities_Connections {
 				$option,
 				array(
 					'type'              => 'string',
-					'description'       => __( 'Enable the standalone BC MCP connection.', 'bc-mcp-abilities' ),
+					'description'       => __( 'Enable the standalone MCP connection.', 'bitwisecode-agent-tools-for-mcp' ),
 					'default'           => '0',
 					'show_in_rest'      => false,
 					'sanitize_callback' => array( __CLASS__, 'sanitize_toggle' ),

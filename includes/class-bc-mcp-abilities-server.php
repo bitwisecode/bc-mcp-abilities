@@ -197,7 +197,7 @@ final class BC_MCP_Abilities_Server {
 	 */
 	public static function authorize( $request ) {
 		if ( ! self::enabled() || ! BC_MCP_Abilities_OAuth::enabled() ) {
-			return new WP_Error( 'bc_mcp_disabled', __( 'Standalone MCP is disabled.', 'bc-mcp-abilities' ), array( 'status' => 404 ) );
+			return new WP_Error( 'bc_mcp_disabled', __( 'Standalone MCP is disabled.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 404 ) );
 		}
 
 		$message = $request->get_json_params();
@@ -243,9 +243,9 @@ final class BC_MCP_Abilities_Server {
 				)
 			);
 			if ( 'token_scope_insufficient' === $detail ) {
-				return new WP_Error( 'bc_mcp_insufficient_scope', __( 'The access token lacks the mcp scope.', 'bc-mcp-abilities' ), array( 'status' => 403 ) );
+				return new WP_Error( 'bc_mcp_insufficient_scope', __( 'The access token lacks the mcp scope.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 403 ) );
 			}
-			return new WP_Error( 'bc_mcp_unauthorized', __( 'OAuth authorization required.', 'bc-mcp-abilities' ), array( 'status' => 401 ) );
+			return new WP_Error( 'bc_mcp_unauthorized', __( 'OAuth authorization required.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 401 ) );
 		}
 
 		wp_set_current_user( (int) $user );
@@ -259,7 +259,7 @@ final class BC_MCP_Abilities_Server {
 					'detail' => 'user_not_permitted',
 				)
 			);
-			return new WP_Error( 'bc_mcp_forbidden', __( 'This user lacks WordPress editing permissions.', 'bc-mcp-abilities' ), array( 'status' => 403 ) );
+			return new WP_Error( 'bc_mcp_forbidden', __( 'This user lacks WordPress editing permissions.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 403 ) );
 		}
 		self::$authenticated = true;
 		return true;
@@ -370,7 +370,7 @@ final class BC_MCP_Abilities_Server {
 			array(
 				'name'            => 'bc-list-abilities',
 				'title'           => 'List BC WordPress Abilities',
-				'description'     => 'Discover permitted WordPress abilities registered by BC MCP Abilities.',
+				'description'     => 'Discover permitted WordPress abilities registered by BitwiseCode Agent Tools for MCP.',
 				'inputSchema'     => $schema,
 				'securitySchemes' => $auth_scheme,
 				'annotations'     => array( 'readOnlyHint' => true ),

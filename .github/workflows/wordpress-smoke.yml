@@ -24,7 +24,7 @@ jobs:
         run: |
           npx --yes @wordpress/env run cli wp config set WP_DEBUG true --raw
           npx --yes @wordpress/env run cli wp eval 'if ( ! defined( "WP_DEBUG" ) || ! WP_DEBUG ) { WP_CLI::error( "WP_DEBUG must be enabled for this release-review smoke run." ); }'
-      - name: Activate BC MCP Abilities
+      - name: Activate BitwiseCode Agent Tools for MCP
         run: npx --yes @wordpress/env run cli wp plugin activate bc-mcp-abilities
       - name: Verify registered abilities and authorization defaults
         run: |

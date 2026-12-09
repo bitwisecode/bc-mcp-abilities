@@ -35,8 +35,8 @@ final class BC_MCP_Abilities_Elementor {
 
 		BC_MCP_Abilities::add(
 			'elementor-update-text',
-			__( 'Update Elementor Text Widget', 'bc-mcp-abilities' ),
-			__( 'Update only an existing Heading, Text Editor or Button text field, with revision and single-step undo.', 'bc-mcp-abilities' ),
+			__( 'Update Elementor Text Widget', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Update only an existing Heading, Text Editor or Button text field, with revision and single-step undo.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -61,8 +61,8 @@ final class BC_MCP_Abilities_Elementor {
 
 		BC_MCP_Abilities::add(
 			'elementor-undo',
-			__( 'Undo Previous Elementor Text Update', 'bc-mcp-abilities' ),
-			__( 'Undo the most recent BC MCP Elementor edit only when the document still matches the saved revision.', 'bc-mcp-abilities' ),
+			__( 'Undo Previous Elementor Text Update', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Undo the most recent BC MCP Elementor edit only when the document still matches the saved revision.', 'bitwisecode-agent-tools-for-mcp' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -86,24 +86,24 @@ final class BC_MCP_Abilities_Elementor {
 	 */
 	public static function snapshot( $post_id ) {
 		if ( ! did_action( 'elementor/loaded' ) || ! class_exists( '\Elementor\Plugin' ) ) {
-			return new WP_Error( 'bc_mcp_elementor_unavailable', __( 'Elementor is not active.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_unavailable', __( 'Elementor is not active.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$post = get_post( absint( $post_id ) );
 		if ( ! $post || ! in_array( $post->post_type, array( 'page', 'post' ), true ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_elementor_denied', __( 'Elementor post is unavailable or editing is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_denied', __( 'Elementor post is unavailable or editing is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$document = \Elementor\Plugin::instance()->documents->get( $post->ID );
 		if ( ! $document ) {
-			return new WP_Error( 'bc_mcp_elementor_document', __( 'Elementor could not open the document.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_document', __( 'Elementor could not open the document.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$raw  = get_post_meta( $post->ID, '_elementor_data', true );
 		$tree = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
 		if ( ! is_array( $tree ) ) {
-			return new WP_Error( 'bc_mcp_elementor_invalid', __( 'Elementor document has no valid JSON element tree.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_invalid', __( 'Elementor document has no valid JSON element tree.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$json = wp_json_encode( $tree );
 		if ( ! $json || strlen( $json ) > self::MAX_SIZE ) {
-			return new WP_Error( 'bc_mcp_elementor_large', __( 'Elementor document is too large to edit safely.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_large', __( 'Elementor document is too large to edit safely.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return array(
 			'document' => $document,
@@ -154,7 +154,7 @@ final class BC_MCP_Abilities_Elementor {
 	 */
 	private static function replace_text( &$tree, $id, $text, &$matches, $depth = 0 ) {
 		if ( $depth > 30 ) {
-			return new WP_Error( 'bc_mcp_elementor_depth', __( 'Element tree is too deeply nested.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_depth', __( 'Element tree is too deeply nested.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		foreach ( $tree as &$node ) {
 			if ( ! is_array( $node ) ) {
@@ -169,7 +169,7 @@ final class BC_MCP_Abilities_Elementor {
 					'button'      => 'text',
 				);
 				if ( 'widget' !== ( $node['elType'] ?? '' ) || ! isset( $fields[ $type ] ) ) {
-					return new WP_Error( 'bc_mcp_elementor_widget', __( 'This ability supports Heading, Text Editor and Button widgets only.', 'bc-mcp-abilities' ) );
+					return new WP_Error( 'bc_mcp_elementor_widget', __( 'This ability supports Heading, Text Editor and Button widgets only.', 'bitwisecode-agent-tools-for-mcp' ) );
 				}
 				if ( ! isset( $node['settings'] ) || ! is_array( $node['settings'] ) ) {
 					$node['settings'] = array();
@@ -213,11 +213,11 @@ final class BC_MCP_Abilities_Elementor {
 			return $snapshot;
 		}
 		if ( ! hash_equals( $snapshot['revision'], (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor layout changed. Reload the document first.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor layout changed. Reload the document first.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$count = 0;
 		if ( ! self::valid_tree( $snapshot['tree'], 0, $count ) ) {
-			return new WP_Error( 'bc_mcp_elementor_structure', __( 'Elementor document failed structural validation.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_structure', __( 'Elementor document failed structural validation.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 
 		$updated = $snapshot['tree'];
@@ -227,10 +227,10 @@ final class BC_MCP_Abilities_Elementor {
 			return $error;
 		}
 		if ( 1 !== $matches ) {
-			return new WP_Error( 'bc_mcp_elementor_match', __( 'A unique Elementor element with that ID was not found.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_match', __( 'A unique Elementor element with that ID was not found.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( strlen( wp_json_encode( $updated ) ) > self::MAX_SIZE ) {
-			return new WP_Error( 'bc_mcp_elementor_large', __( 'Updated Elementor document exceeds the safe size limit.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_large', __( 'Updated Elementor document exceeds the safe size limit.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$token  = wp_generate_uuid4();
 		$backup = array(
@@ -243,11 +243,11 @@ final class BC_MCP_Abilities_Elementor {
 		);
 		// Store the recovery snapshot before asking Elementor to modify anything.
 		if ( ! update_post_meta( $post_id, self::BACKUP_KEY, $backup ) ) {
-			return new WP_Error( 'bc_mcp_elementor_backup', __( 'Could not persist a recovery snapshot. No changes were saved.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_backup', __( 'Could not persist a recovery snapshot. No changes were saved.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$saved = $snapshot['document']->save( array( 'elements' => $updated ) );
 		if ( true !== $saved ) {
-			return new WP_Error( 'bc_mcp_elementor_save', __( 'Elementor rejected the update. The pre-save snapshot was preserved for recovery.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_save', __( 'Elementor rejected the update. The pre-save snapshot was preserved for recovery.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$fresh = self::snapshot( $post_id );
 		if ( is_wp_error( $fresh ) ) {
@@ -285,15 +285,15 @@ final class BC_MCP_Abilities_Elementor {
 			return $snapshot;
 		}
 		if ( ! hash_equals( $snapshot['revision'], (string) $expected_revision ) ) {
-			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor layout changed. Reload the document before updating.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor layout changed. Reload the document before updating.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$count = 0;
 		if ( ! self::valid_tree( $updated, 0, $count ) ) {
-			return new WP_Error( 'bc_mcp_elementor_structure', __( 'Elementor document has an invalid structure.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_structure', __( 'Elementor document has an invalid structure.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$json = wp_json_encode( $updated );
 		if ( false === $json || strlen( $json ) > self::MAX_SIZE ) {
-			return new WP_Error( 'bc_mcp_elementor_large', __( 'Elementor document exceeds the safe size limit.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_large', __( 'Elementor document exceeds the safe size limit.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		// Recheck immediately before saving; concurrent third-party changes must
 		// never be intentionally overwritten by stale AI requests.
@@ -302,7 +302,7 @@ final class BC_MCP_Abilities_Elementor {
 			return $fresh_before;
 		}
 		if ( ! hash_equals( $snapshot['revision'], $fresh_before['revision'] ) ) {
-			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor changed before the update was saved.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'Elementor changed before the update was saved.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 
 		$token  = wp_generate_uuid4();
@@ -315,11 +315,11 @@ final class BC_MCP_Abilities_Elementor {
 			'owner_user_id' => get_current_user_id(),
 		);
 		if ( ! update_post_meta( $post_id, self::BACKUP_KEY, $backup ) ) {
-			return new WP_Error( 'bc_mcp_elementor_backup', __( 'Could not save the recovery snapshot. No changes were applied.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_backup', __( 'Could not save the recovery snapshot. No changes were applied.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$saved = $snapshot['document']->save( array( 'elements' => $updated ) );
 		if ( true !== $saved ) {
-			return new WP_Error( 'bc_mcp_elementor_save', __( 'Elementor rejected the change; a recovery snapshot was preserved.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_save', __( 'Elementor rejected the change; a recovery snapshot was preserved.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$fresh = self::snapshot( $post_id );
 		if ( is_wp_error( $fresh ) ) {
@@ -348,21 +348,21 @@ final class BC_MCP_Abilities_Elementor {
 		$post_id = absint( $input['post_id'] );
 		$backup  = get_post_meta( $post_id, self::BACKUP_KEY, true );
 		if ( ! is_array( $backup ) || empty( $backup['token'] ) || empty( $backup['after_hash'] ) || empty( $backup['before'] ) ) {
-			return new WP_Error( 'bc_mcp_elementor_undo_missing', __( 'No completed BC MCP Elementor change is available for undo.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_undo_missing', __( 'No completed BC MCP Elementor change is available for undo.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		if ( ! hash_equals( (string) $backup['token'], (string) $input['undo_token'] ) ) {
-			return new WP_Error( 'bc_mcp_elementor_undo_token', __( 'The undo token does not match the most recent change.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_undo_token', __( 'The undo token does not match the most recent change.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$snapshot = self::snapshot( $post_id );
 		if ( is_wp_error( $snapshot ) ) {
 			return $snapshot;
 		}
 		if ( ! hash_equals( $backup['after_hash'], $snapshot['revision'] ) || ! hash_equals( $snapshot['revision'], (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'The document has changed since the saved operation and cannot be automatically restored.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_conflict', __( 'The document has changed since the saved operation and cannot be automatically restored.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$saved = $snapshot['document']->save( array( 'elements' => $backup['before'] ) );
 		if ( true !== $saved ) {
-			return new WP_Error( 'bc_mcp_elementor_undo_failed', __( 'Elementor rejected the undo operation.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_elementor_undo_failed', __( 'Elementor rejected the undo operation.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		delete_post_meta( $post_id, self::BACKUP_KEY );
 		$fresh = self::snapshot( $post_id );

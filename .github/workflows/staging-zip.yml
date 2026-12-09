@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'bc-mcp-abilities.php'
+      - 'bitwisecode-agent-tools-for-mcp.php'
       - 'includes/**'
       - 'assets/**'
       - 'uninstall.php'
@@ -25,15 +25,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/bc-mcp-abilities/includes dist/bc-mcp-abilities/assets
-          cp bc-mcp-abilities.php readme.txt LICENSE uninstall.php dist/bc-mcp-abilities/
-          cp includes/*.php dist/bc-mcp-abilities/includes/
-          cp assets/admin.css assets/admin.js dist/bc-mcp-abilities/assets/
-          (cd dist && zip -qr bc-mcp-abilities.zip bc-mcp-abilities)
-          unzip -l dist/bc-mcp-abilities.zip
+          mkdir -p dist/bitwisecode-agent-tools-for-mcp/includes dist/bitwisecode-agent-tools-for-mcp/assets
+          cp bitwisecode-agent-tools-for-mcp.php readme.txt LICENSE uninstall.php dist/bitwisecode-agent-tools-for-mcp/
+          cp includes/*.php dist/bitwisecode-agent-tools-for-mcp/includes/
+          cp assets/admin.css assets/admin.js dist/bitwisecode-agent-tools-for-mcp/assets/
+          (cd dist && zip -qr bitwisecode-agent-tools-for-mcp.zip bitwisecode-agent-tools-for-mcp)
+          unzip -l dist/bitwisecode-agent-tools-for-mcp.zip
       - name: Upload staging build
         uses: actions/upload-artifact@v4
         with:
-          name: bc-mcp-abilities-staging-zip
-          path: dist/bc-mcp-abilities.zip
+          name: bitwisecode-agent-tools-for-mcp-staging-zip
+          path: dist/bitwisecode-agent-tools-for-mcp.zip
           retention-days: 30

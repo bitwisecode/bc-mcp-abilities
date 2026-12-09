@@ -58,7 +58,7 @@ $assert( false === strpos( $markup, 'id="bc-tab-claude"' ), 'Unnecessary standal
 $assert( false === strpos( $markup, 'Download Claude Extension' ), 'Legacy extension download should not appear in the dashboard.' );
 $assert( false === strpos( $markup, 'Settings saved successfully.' ), 'Duplicate success notice should not be rendered.' );
 $assert( 1 === substr_count( $markup, 'id="bc-panel-connections"' ), 'Connections panel should appear once.' );
-$assert( false === strpos( $markup, '/wp-json/mcp/mcp-oauth-server' ), 'Claude must not display a provider URL that BC MCP Abilities does not register.' );
+$assert( false === strpos( $markup, '/wp-json/mcp/mcp-oauth-server' ), 'Claude must not display a provider URL that BitwiseCode Agent Tools for MCP does not register.' );
 $assert( false !== strpos( $markup, 'ChatGPT and Claude use the same MCP endpoint.' ), 'Built-in shared MCP URL guidance missing.' );
 
 $assert( false !== strpos( $markup, 'Manage AI connections, permissions, and activity for your WordPress website.' ), 'Client-facing dashboard heading is missing.' );

@@ -23,22 +23,22 @@ final class BC_MCP_Abilities_Menus {
 		);
 		BC_MCP_Abilities::add(
 			'list-menus',
-			__( 'List WordPress Navigation Menus', 'bc-mcp-abilities' ),
-			__( 'List classic navigation menus and their assigned theme locations.', 'bc-mcp-abilities' ),
+			__( 'List WordPress Navigation Menus', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'List classic navigation menus and their assigned theme locations.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(),
 			array( __CLASS__, 'list_menus' )
 		);
 		BC_MCP_Abilities::add(
 			'get-menu',
-			__( 'Read Navigation Menu', 'bc-mcp-abilities' ),
-			__( 'Read one classic navigation menu and its bounded item hierarchy.', 'bc-mcp-abilities' ),
+			__( 'Read Navigation Menu', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read one classic navigation menu and its bounded item hierarchy.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema( array( 'menu_id' => $int ), array( 'menu_id' ) ),
 			array( __CLASS__, 'get_menu' )
 		);
 		BC_MCP_Abilities::add(
 			'create-menu',
-			__( 'Create Navigation Menu', 'bc-mcp-abilities' ),
-			__( 'Create an empty classic menu without changing theme locations.', 'bc-mcp-abilities' ),
+			__( 'Create Navigation Menu', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Create an empty classic menu without changing theme locations.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'name' => array(
@@ -54,8 +54,8 @@ final class BC_MCP_Abilities_Menus {
 		);
 		BC_MCP_Abilities::add(
 			'add-menu-item',
-			__( 'Add Menu Item', 'bc-mcp-abilities' ),
-			__( 'Add one existing accessible post or public taxonomy term to a classic menu. Does not accept arbitrary URLs.', 'bc-mcp-abilities' ),
+			__( 'Add Menu Item', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Add one existing accessible post or public taxonomy term to a classic menu. Does not accept arbitrary URLs.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'menu_id'   => $int,
@@ -117,7 +117,7 @@ final class BC_MCP_Abilities_Menus {
 	 * @return true|WP_Error
 	 */
 	private static function allowed() {
-		return current_user_can( 'edit_theme_options' ) ? true : new WP_Error( 'bc_mcp_menu_forbidden', __( 'Navigation menu management is not permitted.', 'bc-mcp-abilities' ) );
+		return current_user_can( 'edit_theme_options' ) ? true : new WP_Error( 'bc_mcp_menu_forbidden', __( 'Navigation menu management is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 	}
 
 	/**
@@ -128,7 +128,7 @@ final class BC_MCP_Abilities_Menus {
 	 */
 	private static function menu( $id ) {
 		$menu = wp_get_nav_menu_object( absint( $id ) );
-		return $menu && ! is_wp_error( $menu ) ? $menu : new WP_Error( 'bc_mcp_menu_missing', __( 'Navigation menu not found.', 'bc-mcp-abilities' ) );
+		return $menu && ! is_wp_error( $menu ) ? $menu : new WP_Error( 'bc_mcp_menu_missing', __( 'Navigation menu not found.', 'bitwisecode-agent-tools-for-mcp' ) );
 	}
 
 	/**
@@ -225,7 +225,7 @@ final class BC_MCP_Abilities_Menus {
 		}
 		$name = sanitize_text_field( (string) $input['name'] );
 		if ( '' === $name || strlen( $name ) > 100 ) {
-			return new WP_Error( 'bc_mcp_menu_name', __( 'Menu name is invalid.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_menu_name', __( 'Menu name is invalid.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$id = wp_create_nav_menu( $name );
 		return is_wp_error( $id ) ? $id : self::ok(
@@ -257,7 +257,7 @@ final class BC_MCP_Abilities_Menus {
 		if ( isset( $types[ $object ] ) ) {
 			$post = get_post( $id );
 			if ( ! $post || $post->post_type !== $object || 'publish' !== $post->post_status || ! current_user_can( 'edit_post', $id ) ) {
-				return new WP_Error( 'bc_mcp_menu_item_denied', __( 'Only published content you can edit can be added to a menu.', 'bc-mcp-abilities' ) );
+				return new WP_Error( 'bc_mcp_menu_item_denied', __( 'Only published content you can edit can be added to a menu.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 			$type = 'post_type';
 		} else {
@@ -265,7 +265,7 @@ final class BC_MCP_Abilities_Menus {
 			$term = $tax && $tax->public && $tax->show_ui ? get_term( $id, $object ) : false;
 			if ( ! $tax || ! $tax->public || ! $tax->show_ui || ! $term || is_wp_error( $term ) ||
 				! current_user_can( $tax->cap->assign_terms ) ) {
-				return new WP_Error( 'bc_mcp_menu_term_denied', __( 'That taxonomy term cannot be added.', 'bc-mcp-abilities' ) );
+				return new WP_Error( 'bc_mcp_menu_term_denied', __( 'That taxonomy term cannot be added.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 			$type = 'taxonomy';
 		}
@@ -280,7 +280,7 @@ final class BC_MCP_Abilities_Menus {
 				}
 			}
 			if ( ! $matched ) {
-				return new WP_Error( 'bc_mcp_menu_parent', __( 'Parent menu item does not belong to this menu.', 'bc-mcp-abilities' ) );
+				return new WP_Error( 'bc_mcp_menu_parent', __( 'Parent menu item does not belong to this menu.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 		}
 		$args = array(

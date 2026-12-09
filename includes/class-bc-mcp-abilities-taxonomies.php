@@ -24,15 +24,15 @@ final class BC_MCP_Abilities_Taxonomies {
 		);
 		BC_MCP_Abilities::add(
 			'list-taxonomies',
-			__( 'List Editable Taxonomies', 'bc-mcp-abilities' ),
-			__( 'List publicly visible taxonomies associated with permitted posts and custom content.', 'bc-mcp-abilities' ),
+			__( 'List Editable Taxonomies', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'List publicly visible taxonomies associated with permitted posts and custom content.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(),
 			array( __CLASS__, 'list_taxonomies' )
 		);
 		BC_MCP_Abilities::add(
 			'list-taxonomy-terms',
-			__( 'List Taxonomy Terms', 'bc-mcp-abilities' ),
-			__( 'Read bounded category, tag and public custom-taxonomy terms.', 'bc-mcp-abilities' ),
+			__( 'List Taxonomy Terms', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read bounded category, tag and public custom-taxonomy terms.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy' => $str,
@@ -50,8 +50,8 @@ final class BC_MCP_Abilities_Taxonomies {
 		);
 		BC_MCP_Abilities::add(
 			'get-post-terms',
-			__( 'Read Assigned Post Terms', 'bc-mcp-abilities' ),
-			__( 'Read taxonomy assignments and a concurrency token for one editable post.', 'bc-mcp-abilities' ),
+			__( 'Read Assigned Post Terms', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read taxonomy assignments and a concurrency token for one editable post.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'post_id'  => $int,
@@ -63,8 +63,8 @@ final class BC_MCP_Abilities_Taxonomies {
 		);
 		BC_MCP_Abilities::add(
 			'create-taxonomy-term',
-			__( 'Create Taxonomy Term', 'bc-mcp-abilities' ),
-			__( 'Create a category, tag or eligible public custom term with taxonomy-level permissions.', 'bc-mcp-abilities' ),
+			__( 'Create Taxonomy Term', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Create a category, tag or eligible public custom term with taxonomy-level permissions.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy'    => $str,
@@ -93,8 +93,8 @@ final class BC_MCP_Abilities_Taxonomies {
 		);
 		BC_MCP_Abilities::add(
 			'assign-post-terms',
-			__( 'Replace Assigned Taxonomy Terms', 'bc-mcp-abilities' ),
-			__( 'Replace the terms for one permitted post after comparing its current assignment revision. An empty array clears the terms.', 'bc-mcp-abilities' ),
+			__( 'Replace Assigned Taxonomy Terms', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Replace the terms for one permitted post after comparing its current assignment revision. An empty array clears the terms.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'post_id'           => $int,
@@ -156,11 +156,11 @@ final class BC_MCP_Abilities_Taxonomies {
 		$name     = sanitize_key( (string) $name );
 		$taxonomy = get_taxonomy( $name );
 		if ( ! $taxonomy || ! $taxonomy->public || ! $taxonomy->show_ui ) {
-			return new WP_Error( 'bc_mcp_taxonomy_denied', __( 'Taxonomy is unavailable.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_denied', __( 'Taxonomy is unavailable.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$eligible = array_keys( BC_MCP_Abilities_Content::editable_types() );
 		if ( ! array_intersect( (array) $taxonomy->object_type, $eligible ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_type', __( 'Taxonomy is not attached to permitted public content.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_type', __( 'Taxonomy is not attached to permitted public content.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return $taxonomy;
 	}
@@ -175,7 +175,7 @@ final class BC_MCP_Abilities_Taxonomies {
 		$post  = get_post( absint( $id ) );
 		$types = BC_MCP_Abilities_Content::editable_types();
 		if ( ! $post || ! isset( $types[ $post->post_type ] ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_post_denied', __( 'Post is unavailable or editing is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_post_denied', __( 'Post is unavailable or editing is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		return $post;
 	}
@@ -296,7 +296,7 @@ final class BC_MCP_Abilities_Taxonomies {
 			return $tax;
 		}
 		if ( ! is_object_in_taxonomy( $post->post_type, $tax->name ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_not_associated', __( 'Taxonomy is not assigned to that post type.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_not_associated', __( 'Taxonomy is not assigned to that post type.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$state = self::state( $post, $tax->name );
 		return is_wp_error( $state ) ? $state : self::ok( $state );
@@ -314,11 +314,11 @@ final class BC_MCP_Abilities_Taxonomies {
 			return $tax;
 		}
 		if ( ! current_user_can( $tax->cap->manage_terms ) || ! current_user_can( $tax->cap->edit_terms ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_create_denied', __( 'Creating terms in this taxonomy is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_create_denied', __( 'Creating terms in this taxonomy is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$name = sanitize_text_field( $input['name'] );
 		if ( '' === $name || strlen( $name ) > 200 ) {
-			return new WP_Error( 'bc_mcp_taxonomy_term_name', __( 'Provide a valid term name.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_term_name', __( 'Provide a valid term name.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$args = array();
 		if ( isset( $input['description'] ) ) {
@@ -330,7 +330,7 @@ final class BC_MCP_Abilities_Taxonomies {
 		if ( ! empty( $input['parent_id'] ) ) {
 			$parent = get_term( absint( $input['parent_id'] ), $tax->name );
 			if ( ! $tax->hierarchical || ! $parent || is_wp_error( $parent ) ) {
-				return new WP_Error( 'bc_mcp_taxonomy_parent', __( 'Parent term is invalid.', 'bc-mcp-abilities' ) );
+				return new WP_Error( 'bc_mcp_taxonomy_parent', __( 'Parent term is invalid.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 			$args['parent'] = (int) $parent->term_id;
 		}
@@ -363,23 +363,23 @@ final class BC_MCP_Abilities_Taxonomies {
 			return $tax;
 		}
 		if ( ! is_object_in_taxonomy( $post->post_type, $tax->name ) || ! current_user_can( $tax->cap->assign_terms ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_assign_denied', __( 'Term assignment is not permitted.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_assign_denied', __( 'Term assignment is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$current = self::state( $post, $tax->name );
 		if ( is_wp_error( $current ) ) {
 			return $current;
 		}
 		if ( ! hash_equals( $current['revision'], (string) $input['expected_revision'] ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_conflict', __( 'Assigned terms changed; read the post terms again before updating.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_conflict', __( 'Assigned terms changed; read the post terms again before updating.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$ids = $input['term_ids'];
 		if ( ! is_array( $ids ) || count( $ids ) > 30 || count( array_unique( $ids ) ) !== count( $ids ) ) {
-			return new WP_Error( 'bc_mcp_taxonomy_assign_input', __( 'Supply up to 30 unique term IDs.', 'bc-mcp-abilities' ) );
+			return new WP_Error( 'bc_mcp_taxonomy_assign_input', __( 'Supply up to 30 unique term IDs.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$term_ids = array();
 		foreach ( $ids as $id ) {
 			if ( ! is_int( $id ) || $id < 1 || ! term_exists( $id, $tax->name ) ) {
-				return new WP_Error( 'bc_mcp_taxonomy_invalid_term', __( 'One or more terms do not exist in the chosen taxonomy.', 'bc-mcp-abilities' ) );
+				return new WP_Error( 'bc_mcp_taxonomy_invalid_term', __( 'One or more terms do not exist in the chosen taxonomy.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 			$term_ids[] = $id;
 		}

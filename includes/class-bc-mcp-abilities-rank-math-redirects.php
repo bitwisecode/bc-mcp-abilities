@@ -86,8 +86,8 @@ final class BC_MCP_Abilities_Rank_Math_Redirects {
 		$definitions = array(
 			array(
 				'rankmath-list-redirects',
-				__( 'List Rank Math Redirects', 'bc-mcp-abilities' ),
-				__( 'Read the existing redirects, their sources, destinations, statuses and revision tokens.', 'bc-mcp-abilities' ),
+				__( 'List Rank Math Redirects', 'bitwisecode-agent-tools-for-mcp' ),
+				__( 'Read the existing redirects, their sources, destinations, statuses and revision tokens.', 'bitwisecode-agent-tools-for-mcp' ),
 				self::schema(
 					array(
 						'page'     => $id,
@@ -101,11 +101,11 @@ final class BC_MCP_Abilities_Rank_Math_Redirects {
 				'list_redirects',
 				true,
 			),
-			array( 'rankmath-check-redirect', __( 'Check Rank Math Redirect', 'bc-mcp-abilities' ), __( 'Find any existing redirect whose exact source matches the supplied legacy path.', 'bc-mcp-abilities' ), self::schema( array( 'source' => $str ), array( 'source' ) ), 'check_redirect', true ),
+			array( 'rankmath-check-redirect', __( 'Check Rank Math Redirect', 'bitwisecode-agent-tools-for-mcp' ), __( 'Find any existing redirect whose exact source matches the supplied legacy path.', 'bitwisecode-agent-tools-for-mcp' ), self::schema( array( 'source' => $str ), array( 'source' ) ), 'check_redirect', true ),
 			array(
 				'rankmath-create-redirect',
-				__( 'Create Rank Math 301 Redirect', 'bc-mcp-abilities' ),
-				__( 'Create a single exact 301 redirect without replacing an existing source.', 'bc-mcp-abilities' ),
+				__( 'Create Rank Math 301 Redirect', 'bitwisecode-agent-tools-for-mcp' ),
+				__( 'Create a single exact 301 redirect without replacing an existing source.', 'bitwisecode-agent-tools-for-mcp' ),
 				self::schema(
 					array(
 						'source'      => $str,
@@ -118,8 +118,8 @@ final class BC_MCP_Abilities_Rank_Math_Redirects {
 			),
 			array(
 				'rankmath-update-redirect',
-				__( 'Update Rank Math Redirect', 'bc-mcp-abilities' ),
-				__( 'Update a redirect destination using its current revision token, preserving its sources.', 'bc-mcp-abilities' ),
+				__( 'Update Rank Math Redirect', 'bitwisecode-agent-tools-for-mcp' ),
+				__( 'Update a redirect destination using its current revision token, preserving its sources.', 'bitwisecode-agent-tools-for-mcp' ),
 				self::schema(
 					array(
 						'id'                => $id,
@@ -133,8 +133,8 @@ final class BC_MCP_Abilities_Rank_Math_Redirects {
 			),
 			array(
 				'rankmath-delete-redirect',
-				__( 'Delete Rank Math Redirect', 'bc-mcp-abilities' ),
-				__( 'Permanently delete one redirect by ID with revision protection.', 'bc-mcp-abilities' ),
+				__( 'Delete Rank Math Redirect', 'bitwisecode-agent-tools-for-mcp' ),
+				__( 'Permanently delete one redirect by ID with revision protection.', 'bitwisecode-agent-tools-for-mcp' ),
 				self::schema(
 					array(
 						'id'                => $id,
@@ -147,8 +147,8 @@ final class BC_MCP_Abilities_Rank_Math_Redirects {
 			),
 			array(
 				'rankmath-bulk-import-redirects',
-				__( 'Bulk Import Rank Math 301 Redirects', 'bc-mcp-abilities' ),
-				__( 'Preview up to 50 exact redirects, detect duplicate/conflicting sources and optionally import only new rules.', 'bc-mcp-abilities' ),
+				__( 'Bulk Import Rank Math 301 Redirects', 'bitwisecode-agent-tools-for-mcp' ),
+				__( 'Preview up to 50 exact redirects, detect duplicate/conflicting sources and optionally import only new rules.', 'bitwisecode-agent-tools-for-mcp' ),
 				self::schema(
 					array(
 						'rules'                       => array(
