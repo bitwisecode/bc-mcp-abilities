@@ -20,16 +20,10 @@ $read_abilities = array(
 	'get-media',
 	'elementor-document',
 	'elementor-get-element',
-	'check-url',
 	'rank-math-read',
-	'rankmath-list-redirects',
-	'rankmath-check-redirect',
 	'wc-products',
 	'wc-product',
 	'wc-order-report',
-	'content-types',
-	'search-custom-content',
-	'get-custom-content',
 	'elementor-validate-json',
 	'elementor-export-json',
 );
@@ -37,19 +31,12 @@ $read_abilities = array(
 $write_abilities = array(
 	'create-draft',
 	'update-content',
-	'restore-revision',
 	'update-media-alt',
 	'upload-image',
 	'rank-math-update',
-	'rankmath-create-redirect',
-	'rankmath-update-redirect',
-	'rankmath-delete-redirect',
-	'rankmath-bulk-import-redirects',
 	'elementor-update-text',
 	'elementor-undo',
 	'wc-update-stock',
-	'create-custom-draft',
-	'update-custom-content',
 	'elementor-create-document',
 	'elementor-update-settings',
 	'elementor-add-element',
@@ -102,8 +89,21 @@ foreach ( $write_abilities as $slug ) {
 }
 
 $info = wp_get_ability( 'bc-mcp-abilities/site-info' )->execute( array() );
-if ( is_wp_error( $info ) || empty( $info['success'] ) || empty( $info['data']['wordpress_version'] ) ) {
+if ( is_wp_error( $info ) || empty( $info['success'] ) || empty( $info['data']['home_url'] ) ) {
 	WP_CLI::error( 'Site information ability execution failed.' );
+}
+if ( array_diff( array_keys( $info['data'] ), array( 'site_name', 'home_url' ) ) ) {
+	WP_CLI::error( 'Site information disclosed unexpected metadata.' );
+}
+foreach ( array( 'list-menus', 'get-menu', 'create-menu', 'add-menu-item', 'rankmath-list-redirects', 'rankmath-check-redirect', 'rankmath-create-redirect', 'rankmath-update-redirect', 'rankmath-delete-redirect', 'rankmath-bulk-import-redirects', 'content-types', 'search-custom-content', 'get-custom-content', 'create-custom-draft', 'update-custom-content', 'check-url', 'restore-revision' ) as $slug ) {
+	if ( isset( wp_get_abilities()['bc-mcp-abilities/' . $slug] ) || isset( BC_MCP_Abilities_Admin::writable_abilities()[ $slug ] ) ) {
+		WP_CLI::error( 'Excluded public ability is still available: ' . $slug );
+	}
+}
+foreach ( array( 'Content', 'Menus', 'Rank_Math_Redirects' ) as $class ) {
+	if ( class_exists( 'BC_MCP_Abilities_' . $class ) ) {
+		WP_CLI::error( 'Excluded administrative module is still loaded.' );
+	}
 }
 wp_set_current_user( $old_user );
 WP_CLI::success( sprintf( '%d abilities registered; anonymous access denied; writes off by default.', count( $all_abilities ) ) );

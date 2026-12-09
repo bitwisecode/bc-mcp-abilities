@@ -97,30 +97,52 @@ final class BC_MCP_Abilities_Server {
 	}
 
 	/**
-	 * Read the Authorization header, including the copies that some Apache and
-	 * LiteSpeed CGI setups place in REDIRECT_HTTP_AUTHORIZATION.
+	 * Validate an opaque Authorization header without repairing a malformed token.
+	 * A nonempty invalid marker prevents malformed credentials becoming anonymous.
+	 *
+	 * @param mixed $header Raw header.
+	 * @return string
+	 */
+	private static function validated_header( $header ) {
+		if ( '' === $header || null === $header ) {
+			return '';
+		}
+		if ( ! is_string( $header ) || strlen( $header ) > 256 || ! preg_match( '/\A[\x20-\x7e]+\z/', $header ) ) {
+			return 'invalid';
+		}
+		$header = trim( $header, ' ' );
+		if ( ! preg_match( '/\A(?i:Bearer) [a-f0-9]{64}\z/', $header ) ) {
+			return 'invalid';
+		}
+		// The exact grammar above permits only letters, digits and a single space.
+		return sanitize_text_field( $header );
+	}
+
+	/**
+	 * Read the Authorization header, including Apache/LiteSpeed CGI fallback.
 	 *
 	 * @param WP_REST_Request $request Current request.
 	 * @return string
 	 */
 	public static function authorization_header( $request ) {
-		$header = (string) $request->get_header( 'authorization' );
-		if ( '' !== $header ) {
-			return $header;
+		$header = $request->get_header( 'authorization' );
+		if ( null !== $header && '' !== $header ) {
+			return self::validated_header( $header );
 		}
 		// Only fall back to the live HTTP request for the route it is serving.
 		if ( '/bc-mcp/v1/server' !== $request->get_route() ) {
 			return '';
 		}
 		foreach ( array( 'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION' ) as $key ) {
-			if ( ! empty( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ) {
-				return trim( wp_unslash( $_SERVER[ $key ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Opaque credential, validated by strict regex in bearer_user().
+			if ( isset( $_SERVER[ $key ] ) && '' !== $_SERVER[ $key ] ) {
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The exact credential grammar is validated and sanitized in validated_header().
+				return self::validated_header( wp_unslash( $_SERVER[ $key ] ) );
 			}
 		}
 		if ( function_exists( 'getallheaders' ) ) {
 			foreach ( (array) getallheaders() as $name => $value ) {
-				if ( is_string( $name ) && 'authorization' === strtolower( $name ) && is_string( $value ) ) {
-					return trim( $value );
+				if ( is_string( $name ) && 'authorization' === strtolower( $name ) ) {
+					return self::validated_header( $value );
 				}
 			}
 		}
@@ -197,9 +219,12 @@ final class BC_MCP_Abilities_Server {
 	 */
 	public static function authorize( $request ) {
 		if ( ! self::enabled() || ! BC_MCP_Abilities_OAuth::enabled() ) {
-			return new WP_Error( 'bc_mcp_disabled', __( 'Standalone MCP is disabled.', 'bc-mcp-abilities' ), array( 'status' => 404 ) );
+			return new WP_Error( 'bc_mcp_disabled', __( 'Standalone MCP is disabled.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 404 ) );
 		}
 
+		if ( strlen( (string) $request->get_body() ) > 1024 * 1024 ) {
+			return new WP_Error( 'bc_mcp_request_too_large', __( 'Request exceeds 1 MB.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 413 ) );
+		}
 		$message = $request->get_json_params();
 		$method  = is_array( $message ) && isset( $message['method'] ) && is_string( $message['method'] ) ? $message['method'] : '';
 		$label   = self::method_label( $method );
@@ -243,13 +268,12 @@ final class BC_MCP_Abilities_Server {
 				)
 			);
 			if ( 'token_scope_insufficient' === $detail ) {
-				return new WP_Error( 'bc_mcp_insufficient_scope', __( 'The access token lacks the mcp scope.', 'bc-mcp-abilities' ), array( 'status' => 403 ) );
+				return new WP_Error( 'bc_mcp_insufficient_scope', __( 'The access token lacks the mcp scope.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 403 ) );
 			}
-			return new WP_Error( 'bc_mcp_unauthorized', __( 'OAuth authorization required.', 'bc-mcp-abilities' ), array( 'status' => 401 ) );
+			return new WP_Error( 'bc_mcp_unauthorized', __( 'OAuth authorization required.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 401 ) );
 		}
 
-		wp_set_current_user( (int) $user );
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! user_can( (int) $user, 'edit_posts' ) ) {
 			self::trace_once(
 				$request,
 				'forbidden',
@@ -259,7 +283,7 @@ final class BC_MCP_Abilities_Server {
 					'detail' => 'user_not_permitted',
 				)
 			);
-			return new WP_Error( 'bc_mcp_forbidden', __( 'This user lacks WordPress editing permissions.', 'bc-mcp-abilities' ), array( 'status' => 403 ) );
+			return new WP_Error( 'bc_mcp_forbidden', __( 'This user lacks WordPress editing permissions.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 403 ) );
 		}
 		self::$authenticated = true;
 		return true;
@@ -370,7 +394,7 @@ final class BC_MCP_Abilities_Server {
 			array(
 				'name'            => 'bc-list-abilities',
 				'title'           => 'List BC WordPress Abilities',
-				'description'     => 'Discover permitted WordPress abilities registered by BC MCP Abilities.',
+				'description'     => 'Discover permitted WordPress abilities registered by BitwiseCode Agent Tools for MCP.',
 				'inputSchema'     => $schema,
 				'securitySchemes' => $auth_scheme,
 				'annotations'     => array( 'readOnlyHint' => true ),
@@ -435,10 +459,11 @@ final class BC_MCP_Abilities_Server {
 		if ( ! is_string( $name ) || 0 !== strpos( $name, 'bc-mcp-abilities/' ) ) {
 			return null;
 		}
-		if ( ! function_exists( 'wp_get_ability' ) || ! preg_match( '~^bc-mcp-abilities/[a-z0-9-]+$~', $name ) ) {
+		if ( ! function_exists( 'wp_get_abilities' ) || ! preg_match( '~^bc-mcp-abilities/[a-z0-9-]+$~', $name ) ) {
 			return null;
 		}
-		return wp_get_ability( $name );
+		$abilities = wp_get_abilities();
+		return isset( $abilities[ $name ] ) && null !== BC_MCP_Abilities::registered_policy( $name ) ? $abilities[ $name ] : null;
 	}
 
 	/**
@@ -448,11 +473,15 @@ final class BC_MCP_Abilities_Server {
 	 * @return array
 	 */
 	private static function ability_info( $ability ) {
+		$input_schema = $ability->get_input_schema();
+		if ( isset( $input_schema['properties'] ) && array() === $input_schema['properties'] ) {
+			$input_schema['properties'] = (object) array();
+		}
 		return array(
 			'name'          => $ability->get_name(),
 			'label'         => $ability->get_label(),
 			'description'   => $ability->get_description(),
-			'input_schema'  => $ability->get_input_schema(),
+			'input_schema'  => $input_schema,
 			'output_schema' => $ability->get_output_schema(),
 		);
 	}
@@ -468,7 +497,7 @@ final class BC_MCP_Abilities_Server {
 			return $items;
 		}
 		foreach ( wp_get_abilities() as $ability ) {
-			if ( 0 !== strpos( $ability->get_name(), 'bc-mcp-abilities/' ) ) {
+			if ( null === BC_MCP_Abilities::registered_policy( $ability->get_name() ) ) {
 				continue;
 			}
 			$permitted = $ability->check_permissions( array() );
@@ -540,7 +569,16 @@ final class BC_MCP_Abilities_Server {
 			);
 			return self::error( null, -32600, 'Invalid JSON-RPC request.' );
 		}
-		$id     = array_key_exists( 'id', $data ) ? $data['id'] : null;
+		$id = array_key_exists( 'id', $data ) ? $data['id'] : null;
+		if ( ( null !== $id && ! is_int( $id ) && ! is_float( $id ) && ! is_string( $id ) ) || ( is_string( $id ) && ( strlen( $id ) > 1024 || preg_match( '/[\x00-\x1f\x7f]/', $id ) ) ) ) {
+			return self::error( null, -32600, 'Invalid JSON-RPC request identifier.' );
+		}
+		if ( strlen( $data['method'] ) > 128 || ! preg_match( '~\A[A-Za-z0-9/_-]+\z~', $data['method'] ) ) {
+			return self::error( $id, -32600, 'Invalid JSON-RPC method.' );
+		}
+		if ( array_key_exists( 'params', $data ) && ! self::object_arguments( $data['params'] ) ) {
+			return self::error( $id, -32602, 'Invalid JSON-RPC parameters.' );
+		}
 		$method = (string) $data['method'];
 		$params = isset( $data['params'] ) && is_array( $data['params'] ) ? $data['params'] : array();
 		$label  = self::method_label( $method );
@@ -579,9 +617,24 @@ final class BC_MCP_Abilities_Server {
 				BC_MCP_Abilities_OAuth::trace( 'mcp', 'listed', $trace );
 				return self::success( $id, array( 'tools' => self::tools() ) );
 			case 'tools/call':
-				$name            = isset( $params['name'] ) && is_string( $params['name'] ) ? $params['name'] : '';
-				$args            = isset( $params['arguments'] ) && is_array( $params['arguments'] ) ? $params['arguments'] : array();
-				$result          = self::call_tool( $name, $args );
+				$name = isset( $params['name'] ) && is_string( $params['name'] ) ? $params['name'] : '';
+				if ( array_key_exists( 'arguments', $params ) && ! self::object_arguments( $params['arguments'] ) ) {
+					return self::error( $id, -32602, 'Invalid MCP tool arguments.' );
+				}
+				$args = $params['arguments'] ?? array();
+				// Revalidate immediately before execution, including direct callback invocations.
+				$user = BC_MCP_Abilities_OAuth::bearer_user( self::authorization_header( $request ) );
+				if ( is_wp_error( $user ) || ! $user ) {
+					self::challenge( 'invalid_token' );
+					return new WP_REST_Response( array( 'error' => 'OAuth authorization required.' ), 401 );
+				}
+				$previous_user = get_current_user_id();
+				try {
+					wp_set_current_user( (int) $user );
+					$result = self::call_tool( $name, $args );
+				} finally {
+					wp_set_current_user( $previous_user );
+				}
 				$trace['detail'] = in_array( $name, array( 'bc-list-abilities', 'bc-get-ability-info', 'bc-execute-ability' ), true ) ? $name : 'unknown_tool';
 				BC_MCP_Abilities_OAuth::trace( 'mcp', $result['isError'] ? 'call_failed' : 'call_succeeded', $trace );
 				return self::success( $id, $result );
@@ -589,6 +642,25 @@ final class BC_MCP_Abilities_Server {
 
 		BC_MCP_Abilities_OAuth::trace( 'mcp', 'unknown_method', $trace );
 		return self::error( $id, -32601, 'Method not found.' );
+	}
+
+	/**
+	 * REST JSON decoding represents both empty objects and arrays as PHP arrays.
+	 * Accept empty containers for compatibility, but reject positional arguments.
+	 *
+	 * @param mixed $value Decoded JSON.
+	 * @return bool
+	 */
+	private static function object_arguments( $value ) {
+		if ( ! is_array( $value ) ) {
+			return false;
+		}
+		foreach ( array_keys( $value ) as $key ) {
+			if ( ! is_string( $key ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -614,12 +686,16 @@ final class BC_MCP_Abilities_Server {
 			return self::tool_result( self::ability_info( $ability ) );
 		}
 		if ( 'bc-execute-ability' === $name ) {
-			$slug   = substr( (string) $target, strlen( 'bc-mcp-abilities/' ) );
-			$writes = array_keys( BC_MCP_Abilities_Admin::writable_abilities() );
-			if ( in_array( $slug, $writes, true ) && true !== ( $args['confirmed'] ?? false ) ) {
+			if ( ! isset( $args['parameters'] ) || ! self::object_arguments( $args['parameters'] ) || ( array_key_exists( 'confirmed', $args ) && ! is_bool( $args['confirmed'] ) ) ) {
+				return self::tool_result( array( 'error' => 'Invalid ability parameters or confirmation.' ), true );
+			}
+			if ( false === BC_MCP_Abilities::registered_policy( $target ) && true !== ( $args['confirmed'] ?? false ) ) {
 				return self::tool_result( array( 'error' => 'Explicit user confirmation is required for WordPress writes.' ), true );
 			}
-			$input  = isset( $args['parameters'] ) && is_array( $args['parameters'] ) ? $args['parameters'] : array();
+			$input = $args['parameters'];
+			if ( true !== $ability->check_permissions( $input ) ) {
+				return self::tool_result( array( 'error' => 'This ability is not available to the connected WordPress user.' ), true );
+			}
 			$output = $ability->execute( $input );
 			if ( is_wp_error( $output ) ) {
 				return self::tool_result( array( 'error' => $output->get_error_message() ), true );

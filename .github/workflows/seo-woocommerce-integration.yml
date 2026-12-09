@@ -45,6 +45,11 @@ jobs:
           npx --yes @wordpress/env run cli wp eval 'if ( ! function_exists( "wc_get_product" ) || ! defined( "WPSEO_VERSION" ) ) { WP_CLI::error( "WooCommerce and Yoast SEO must be active before integration tests." ); }'
       - name: Test SEO fields and product price guards
         run: npx --yes @wordpress/env run cli wp eval-file /var/www/html/wp-content/plugins/bc-mcp-abilities/tests/seo-pricing-integration.php
+      - name: Switch from Yoast to Rank Math for independent integration
+        run: |
+          npx --yes @wordpress/env run cli wp plugin deactivate wordpress-seo
+          npx --yes @wordpress/env run cli wp plugin install seo-by-rank-math --activate
+          npx --yes @wordpress/env run cli wp eval-file /var/www/html/wp-content/plugins/bc-mcp-abilities/tests/rank-math-integration.php
       - name: Display WordPress debug log if integration fails
         if: failure()
         run: npx --yes @wordpress/env run wordpress cat /var/www/html/wp-content/debug.log || true

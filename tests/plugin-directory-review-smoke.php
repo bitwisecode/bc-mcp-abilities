@@ -38,7 +38,10 @@ foreach (
 	$assert( false !== strpos( $readme, $required ), 'Required public documentation is missing: ' . $required );
 }
 
-$header = get_file_data( $plugin_dir . '/bc-mcp-abilities.php', array( 'Version' => 'Version' ) );
+$header = get_file_data( $plugin_dir . '/bitwisecode-agent-tools-for-mcp.php', array( 'Version' => 'Version', 'Name' => 'Plugin Name', 'TextDomain' => 'Text Domain' ) );
+$assert( 'BitwiseCode Agent Tools for MCP' === $header['Name'], 'Public plugin name must match the requested WordPress.org name.' );
+$assert( 'bitwisecode-agent-tools-for-mcp' === $header['TextDomain'], 'Text domain must match the requested WordPress.org slug.' );
+$assert( 0 === strpos( $readme, '=== BitwiseCode Agent Tools for MCP ===' ), 'Readme title must match the plugin header.' );
 $assert( isset( $header['Version'] ) && BC_MCP_ABILITIES_VERSION === $header['Version'], 'Plugin version header and constant must agree.' );
 $assert( false !== strpos( $readme, 'Stable tag: ' . $header['Version'] ), 'Readme stable tag and plugin header must agree.' );
 $assert( '1.0.0' === $header['Version'], 'The WordPress.org submission build must declare stable version 1.0.0.' );
@@ -61,14 +64,23 @@ foreach (
 
 $assert( array( 'create-draft' ) === BC_MCP_Abilities_Admin::sanitize( array( 'create-draft', array( 'nested' ), 'invalid-action' ) ), 'Write allowlist sanitizer must reject nested and unknown values.' );
 $assert( array( 'site-info' ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( 'site-info', array( 'nested' ), 'invalid-action' ) ), 'Read denylist sanitizer must reject nested and unknown values.' );
+$read_slugs = array_keys( BC_MCP_Abilities::read_catalog() );
+$marker = BC_MCP_Abilities_Admin::READ_ENABLED_FORM;
+$assert( array() === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array_merge( array( $marker ), $read_slugs ) ), 'All ON read switches must result in no disabled reads.' );
+$assert( $read_slugs === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( $marker ) ), 'All OFF read switches must disable all known reads.' );
+$assert( array_values( array_diff( $read_slugs, array( 'site-info' ) ) ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( $marker, 'site-info', 'invalid-action', array( 'nested' ) ) ), 'Positive read form must enable only selected registered abilities.' );
+$assert( array( 'site-info' ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( 'site-info' ) ), 'Legacy saved denylist semantics must remain unchanged.' );
 $assert( '0' === BC_MCP_Abilities_Connections::sanitize_toggle( array( '1' ) ), 'Connection flags must reject array input without conversion warnings.' );
 
+foreach ( array( 'content', 'menus', 'rank-math-redirects' ) as $module ) {
+	$assert( ! file_exists( $plugin_dir . '/includes/class-bc-mcp-abilities-' . $module . '.php' ), 'Administrative module must be absent from the public source.' );
+}
 $js = file_get_contents( $plugin_dir . '/assets/admin.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local bundled file for a disposable CI check.
 $assert( is_string( $js ) && false !== strpos( $js, '(function () {' ), 'Admin JavaScript must not create an unrestricted global namespace.' );
 
 // Shipped files must not mention internal projects, reviews or test hosts.
 $shipped = array_merge(
-	array( $plugin_dir . '/bc-mcp-abilities.php', $plugin_dir . '/readme.txt', $plugin_dir . '/uninstall.php', $plugin_dir . '/assets/admin.js', $plugin_dir . '/assets/admin.css' ),
+	array( $plugin_dir . '/bitwisecode-agent-tools-for-mcp.php', $plugin_dir . '/readme.txt', $plugin_dir . '/uninstall.php', $plugin_dir . '/assets/admin.js', $plugin_dir . '/assets/admin.css' ),
 	glob( $plugin_dir . '/includes/*.php' )
 );
 foreach ( $shipped as $file ) {

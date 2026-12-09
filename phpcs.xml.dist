@@ -1,14 +1,14 @@
 <?xml version="1.0"?>
-<ruleset name="BC MCP Abilities">
-    <description>WordPress Coding Standards for the BC MCP Abilities plugin.</description>
-    <file>bc-mcp-abilities.php</file>
+<ruleset name="BitwiseCode Agent Tools for MCP">
+    <description>WordPress Coding Standards for the BitwiseCode Agent Tools for MCP plugin.</description>
+    <file>bitwisecode-agent-tools-for-mcp.php</file>
     <file>includes</file>
     <arg name="extensions" value="php"/>
     <arg name="colors"/>
     <arg name="parallel" value="4"/>
     <rule ref="WordPress"/>
     <config name="minimum_supported_wp_version" value="6.9"/>
-    <config name="text_domain" value="bc-mcp-abilities"/>
+    <config name="text_domain" value="bitwisecode-agent-tools-for-mcp"/>
     <rule ref="WordPress.WP.Capabilities">
         <properties>
             <property name="custom_capabilities" type="array">

@@ -87,6 +87,25 @@ $edited = wp_get_ability( 'bc-mcp-abilities/elementor-update-settings' )->execut
 );
 $verify( ! is_wp_error( $edited ), 'Could not edit a supported Elementor heading setting.' );
 
+$unsafe = wp_get_ability( 'bc-mcp-abilities/elementor-update-settings' )->execute(
+	array(
+		'post_id'           => $post_id,
+		'expected_revision' => $edited['data']['revision'],
+		'element_id'        => $heading_id,
+		'settings'          => array( 'title' => '[unsafe_shortcode]' ),
+	)
+);
+$verify( is_wp_error( $unsafe ), 'Shortcode must be rejected in Elementor text.' );
+$unsafe = wp_get_ability( 'bc-mcp-abilities/elementor-add-element' )->execute(
+	array(
+		'post_id'           => $post_id,
+		'expected_revision' => $edited['data']['revision'],
+		'kind'              => 'html',
+		'settings'          => array( 'html' => '<script>unsafe</script>' ),
+	)
+);
+$verify( is_wp_error( $unsafe ), 'HTML/code widget creation must be denied.' );
+
 $second_container = wp_get_ability( 'bc-mcp-abilities/elementor-add-element' )->execute(
 	array(
 		'post_id'           => $post_id,

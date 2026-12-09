@@ -1,0 +1,75 @@
+name: Public ZIP and HTTPS OAuth Integration
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  release-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build public release ZIP
+        run: |
+          python3 scripts/stage-public-release.py
+          (cd dist && zip -qr bitwisecode-agent-tools-for-mcp.zip bitwisecode-agent-tools-for-mcp)
+          unzip -t dist/bitwisecode-agent-tools-for-mcp.zip
+      - name: Start disposable WordPress 7.2
+        run: |
+          printf '{"core":"https://wordpress.org/wordpress-7.2.zip","testsEnvironment":false}\n' > .wp-env.override.json
+          npx --yes @wordpress/env start
+          npx --yes @wordpress/env run cli wp core version
+      - name: Install actual release ZIP and configure loopback HTTPS
+        run: |
+          npx --yes @wordpress/env run cli wp plugin deactivate bc-mcp-abilities
+          npx --yes @wordpress/env run cli wp plugin install /var/www/html/wp-content/plugins/bc-mcp-abilities/dist/bitwisecode-agent-tools-for-mcp.zip --activate
+          npx --yes @wordpress/env run cli wp option update home https://localhost:8443
+          npx --yes @wordpress/env run cli wp option update siteurl https://localhost:8443
+          npx --yes @wordpress/env run cli wp rewrite structure '/%postname%/' --hard
+          npx --yes @wordpress/env run cli wp option update bc_mcp_standalone_enabled 1
+          npx --yes @wordpress/env run cli wp option update bc_mcp_oauth_enabled 1
+          npx --yes @wordpress/env run cli wp config set WP_DEBUG true --raw
+          npx --yes @wordpress/env run cli wp config set WP_DEBUG_DISPLAY false --raw
+          npx --yes @wordpress/env run cli wp config set WP_DEBUG_LOG true --raw
+      - name: Exercise OAuth over HTTPS with real browser login and consent
+        shell: bash
+        run: |
+          set -euo pipefail
+          admin_password=$(openssl rand -hex 20)
+          low_password=$(openssl rand -hex 20)
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$low_password"
+          npx --yes @wordpress/env run cli wp user create bc_e2e_admin admin@example.test --role=administrator --user_pass="$admin_password"
+          npx --yes @wordpress/env run cli wp user create bc_e2e_low low@example.test --role=subscriber --user_pass="$low_password"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' -keyout "$RUNNER_TEMP/bc-key.pem" -out "$RUNNER_TEMP/bc-cert.pem"
+          python3 tests/https-loopback-proxy.py "$RUNNER_TEMP/bc-cert.pem" "$RUNNER_TEMP/bc-key.pem" &
+          proxy_pid=$!
+          trap 'kill "$proxy_pid" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --cacert "$RUNNER_TEMP/bc-cert.pem" --fail --silent https://localhost:8443/.well-known/oauth-authorization-server/bc-mcp >/dev/null
+          export SSL_CERT_FILE="$RUNNER_TEMP/bc-cert.pem"
+          python3 tests/chatgpt-oauth-http-e2e.py https://localhost:8443 bc_e2e_admin "$admin_password" bc_e2e_low "$low_password"
+          BC_MCP_TEST_REDIRECT=https://claude.ai/api/mcp/auth_callback python3 tests/chatgpt-oauth-http-e2e.py https://localhost:8443 bc_e2e_admin "$admin_password"
+      - name: Verify release lifecycle and content preservation
+        run: |
+          fixture=/var/www/html/wp-content/plugins/bc-mcp-abilities/tests/release-lifecycle.php
+          npx --yes @wordpress/env run cli wp eval-file "$fixture" seed
+          npx --yes @wordpress/env run cli wp plugin deactivate bitwisecode-agent-tools-for-mcp
+          npx --yes @wordpress/env run cli wp eval-file "$fixture" inactive
+          npx --yes @wordpress/env run cli wp plugin activate bitwisecode-agent-tools-for-mcp
+          npx --yes @wordpress/env run cli wp eval-file "$fixture" reactivated
+          npx --yes @wordpress/env run cli wp plugin uninstall bitwisecode-agent-tools-for-mcp --deactivate
+          npx --yes @wordpress/env run cli wp eval-file "$fixture" uninstalled
+      - name: Check WordPress debug log
+        if: always()
+        run: npx --yes @wordpress/env run wordpress sh -c 'if [ -f /var/www/html/wp-content/debug.log ]; then cat /var/www/html/wp-content/debug.log; if grep -E "PHP (Notice|Warning|Fatal error|Deprecated)|called incorrectly" /var/www/html/wp-content/debug.log; then exit 1; fi; fi'
+      - name: Stop disposable WordPress
+        if: always()
+        run: npx --yes @wordpress/env stop || true
