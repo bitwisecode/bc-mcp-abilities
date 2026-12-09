@@ -230,6 +230,10 @@ $assert( (int) $admins[0] === get_current_user_id(), 'The original user must be 
 wp_set_current_user( 0 );
 $allowed = $invoke( $admin_token, 'bc-mcp-abilities/site-info', array() );
 $assert( false === $allowed->get_data()['result']['isError'], 'A valid administrator token must still read site info.' );
+foreach ( array( 'list-menus', 'get-menu', 'create-menu', 'add-menu-item', 'rankmath-list-redirects', 'rankmath-check-redirect', 'rankmath-create-redirect', 'rankmath-update-redirect', 'rankmath-delete-redirect', 'rankmath-bulk-import-redirects', 'content-types', 'search-custom-content', 'get-custom-content', 'create-custom-draft', 'update-custom-content', 'check-url', 'restore-revision' ) as $slug ) {
+	$excluded = $invoke( $admin_token, 'bc-mcp-abilities/' . $slug, array() );
+	$assert( true === $excluded->get_data()['result']['isError'], 'Removed ability must not execute over MCP: ' . $slug );
+}
 $assert( 0 === get_current_user_id(), 'Administrator OAuth identity must not persist after execution.' );
 
 // Direct calls without REST permission middleware must not bypass authentication.

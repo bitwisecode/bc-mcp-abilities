@@ -1,6 +1,6 @@
 <?php
 /**
- * Disposable WordPress integration smoke for taxonomy and menu abilities.
+ * Disposable WordPress integration smoke for category and tag abilities.
  *
  * @package BCMCPAbilities
  */
@@ -27,8 +27,8 @@ $previous_user = get_current_user_id();
 $previous_opt  = get_option( BC_MCP_Abilities_Admin::OPTION, array() );
 wp_set_current_user( $admins[0]->ID );
 
-$read_slugs = array( 'list-taxonomies', 'list-taxonomy-terms', 'get-post-terms', 'list-menus', 'get-menu' );
-$write_slugs = array( 'create-taxonomy-term', 'assign-post-terms', 'create-menu', 'add-menu-item' );
+$read_slugs = array( 'list-taxonomies', 'list-taxonomy-terms', 'get-post-terms' );
+$write_slugs = array( 'create-taxonomy-term', 'assign-post-terms' );
 foreach ( array_merge( $read_slugs, $write_slugs ) as $slug ) {
 	$assert( wp_get_ability( 'bc-mcp-abilities/' . $slug ), 'Missing ability: ' . $slug );
 }
@@ -47,7 +47,7 @@ $post_id = wp_insert_post(
 	array(
 		'post_type'    => 'post',
 		'post_status'  => 'publish',
-		'post_title'   => 'Temporary BC taxonomy and menu smoke item',
+		'post_title'   => 'Temporary BC taxonomy smoke item',
 		'post_content' => 'Disposable test content.',
 	),
 	true
@@ -90,26 +90,9 @@ $bad = BC_MCP_Abilities_Taxonomies::assign_post_terms(
 );
 $assert( is_wp_error( $bad ), 'Invalid term ID should be rejected.' );
 
-$menu = wp_get_ability( 'bc-mcp-abilities/create-menu' )->execute( array( 'name' => 'BC MCP temporary menu smoke' ) );
-$assert( ! is_wp_error( $menu ) && ! empty( $menu['data']['menu_id'] ), 'Menu creation failed.' );
-$menu_id = $menu['data']['menu_id'];
-
-$added = wp_get_ability( 'bc-mcp-abilities/add-menu-item' )->execute(
-	array(
-		'menu_id'   => $menu_id,
-		'object_id' => $post_id,
-		'object'    => 'post',
-	)
-);
-$assert( ! is_wp_error( $added ) && ! empty( $added['data']['item_id'] ), 'Menu item creation failed.' );
-
-$detail = wp_get_ability( 'bc-mcp-abilities/get-menu' )->execute( array( 'menu_id' => $menu_id ) );
-$assert( ! is_wp_error( $detail ) && ! empty( $detail['data']['items'] ), 'Menu item read failed.' );
-
-wp_delete_nav_menu( $menu_id );
 wp_delete_post( $post_id, true );
 wp_delete_term( $term_id, 'post_tag' );
 update_option( BC_MCP_Abilities_Admin::OPTION, $previous_opt );
 wp_set_current_user( $previous_user );
 
-WP_CLI::success( '9 taxonomy/menu abilities: permissions, term creation, revision checks and classic menu writes passed.' );
+WP_CLI::success( 'Category and tag permissions, term creation and revision checks passed.' );

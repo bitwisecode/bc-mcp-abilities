@@ -12,20 +12,20 @@ Permission-checked WordPress Abilities for AI agents, with an optional built-in 
 
 == Description ==
 
-BitwiseCode Agent Tools for MCP lets AI assistants work with your WordPress site through the native WordPress Abilities API. It provides up to 54 scoped actions for reading and managing posts, pages, custom content, media, categories and tags, navigation menus, Elementor pages, WooCommerce products, SEO fields and Rank Math redirections. Some actions require separate supported plugins; disabled read-only actions are not exposed.
+BitwiseCode Agent Tools for MCP lets AI assistants work with your WordPress site through the native WordPress Abilities API. It provides up to 37 scoped actions for reading and editing ordinary posts, pages, media, categories and tags, Elementor pages, WooCommerce product data and post SEO fields. Some actions require separate supported plugins; disabled read-only actions are not exposed.
 
 AI assistants reach these actions through MCP (Model Context Protocol). Connect ChatGPT or Claude through the plugin's built-in MCP endpoint and WordPress sign-in, or use a compatible MCP provider such as the official MCP Adapter. The abilities also work through the WordPress Abilities API without any AI assistant connected.
 
-= Rank Math redirect management =
+= Public edition scope =
 
-When the Rank Math Redirections module is active, administrators can use six additional abilities to list, check, create, update, delete and bulk-import exact-match 301 rules. Bulk imports are preview-first (maximum 50 items per call), check for duplicate sources and require a matching inventory revision before applying. Editing permissions remain off until individually enabled. Redirect destinations must be on the same WordPress site.
+This plugin is limited to content and related data. It does not expose plugin or theme administration, user management, code execution, navigation menu or redirect management, arbitrary custom post types, general WordPress settings, or arbitrary revision restoration. New content writes accept ordinary sanitized HTML and plain text, not shortcodes or block markup. Elementor edits are limited to ordinary posts and pages. Performance audits are limited to the homepage and exact public post or page permalinks.
 
 = Permissions you control =
 
 * All editing actions are off by default. An administrator enables each one individually.
 * Every action checks the connected WordPress user's permissions. Actions targeting existing content also check access to the relevant item.
 * Read-only actions can be hidden individually.
-* Supported updates to existing content and settings use revision checks to help prevent overwriting newer changes. Creating new items does not require a prior revision.
+* Supported updates to existing content and product data use revision checks to help prevent overwriting newer changes. Creating new items does not require a prior revision.
 * Elementor edits keep a one-step undo.
 
 = Connection management =
@@ -41,7 +41,7 @@ BitwiseCode Agent Tools for MCP does not send website data to a central BitwiseC
 
 = Google PageSpeed Insights (Google) =
 
-Purpose: Offer the optional read-only AI action bc-mcp-abilities/pagespeed-audit. This action is not a separate WordPress dashboard or settings page. When an authenticated WordPress administrator explicitly requests an audit for a publicly accessible HTTPS page on their own website, the WordPress server sends that public page URL to Google's PageSpeed Insights API (https://www.googleapis.com/pagespeedonline/v5/runPagespeed). Google can fetch and analyze that URL and return Lighthouse performance, accessibility, best-practices and SEO results. Google's API may reject requests or be temporarily unavailable; the plugin does not guarantee an audit result. No WordPress account passwords or private post content are sent by this action. Requests do not happen automatically; successful results are cached locally for one hour.
+Purpose: Offer the optional read-only AI action bc-mcp-abilities/pagespeed-audit. This action is not a separate WordPress dashboard or settings page. When an authenticated WordPress administrator explicitly requests an audit for the homepage or an exact publicly accessible HTTPS post or page permalink on their own website, the WordPress server sends that public page URL to Google's PageSpeed Insights API (https://www.googleapis.com/pagespeedonline/v5/runPagespeed). Google can fetch and analyze that URL and return Lighthouse performance, accessibility, best-practices and SEO results. Google's API may reject requests or be temporarily unavailable; the plugin does not guarantee an audit result. No WordPress account passwords or private post content are sent by this action. Requests do not happen automatically; successful results are cached locally for one hour.
 
 Provider: Google. API terms: https://developers.google.com/terms . Privacy policy: https://policies.google.com/privacy . API information: https://developers.google.com/speed/docs/insights/v5/get-started .
 

@@ -2,35 +2,25 @@
 
 Permission-checked WordPress Abilities for AI assistants, by **BitwiseCode**. Requires WordPress 6.9+ and PHP 7.4+.
 
-The plugin registers 54 scoped abilities through the native WordPress Abilities API. Connect ChatGPT or Claude through the plugin's built-in OAuth-protected MCP endpoint, or use any compatible MCP provider such as the optional official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/).
+The plugin registers up to 37 scoped abilities through the native WordPress Abilities API. Connect ChatGPT or Claude through the plugin's built-in OAuth-protected MCP endpoint, or use any compatible MCP provider such as the optional official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/).
 
 ## Abilities
 
 | Module | Abilities |
 | --- | --- |
-| WordPress | `site-info`, `list-content`, `get-content`, `create-draft`, `update-content`, `list-revisions`, `restore-revision`, `check-url`, `content-types`, `search-custom-content`, `get-custom-content`, `create-custom-draft`, `update-custom-content` |
+| WordPress | `site-info`, `list-content`, `get-content`, `create-draft`, `update-content`, `list-revisions` |
 | Media | `list-media`, `get-media`, `update-media-alt`, `upload-image` |
 | Elementor | `elementor-document`, `elementor-get-element`, `elementor-update-text`, `elementor-undo`, `elementor-validate-json`, `elementor-export-json`, `elementor-create-document`, `elementor-update-settings`, `elementor-add-element`, `elementor-delete-element`, `elementor-move-element`, `elementor-regenerate-css` |
-| SEO | `rank-math-read`, `rank-math-update`, `rankmath-list-redirects`, `rankmath-check-redirect`, `rankmath-create-redirect`, `rankmath-update-redirect`, `rankmath-delete-redirect`, `rankmath-bulk-import-redirects`, `yoast-seo-read`, `yoast-seo-update` |
+| SEO | `rank-math-read`, `rank-math-update`, `yoast-seo-read`, `yoast-seo-update` |
 | WooCommerce | `wc-products`, `wc-product`, `wc-update-stock`, `wc-update-prices`, `wc-order-report` |
 | Taxonomies | `list-taxonomies`, `list-taxonomy-terms`, `get-post-terms`, `create-taxonomy-term`, `assign-post-terms` |
-| Menus | `list-menus`, `get-menu`, `create-menu`, `add-menu-item` |
 | Diagnostics | `pagespeed-audit` |
 
 The public plugin directory and text domain are `bitwisecode-agent-tools-for-mcp`. Existing protocol identifiers and the site-local MCP/OAuth routes intentionally retain their original names for connection compatibility. Full ability names are prefixed with `bc-mcp-abilities/`. Elementor, WooCommerce, Rank Math and Yoast SEO abilities need the corresponding plugin.
 
-## Rank Math 301 redirects
+## Public edition scope
 
-When Rank Math's Redirections module is active, six abilities can inspect and manage its existing redirect records:
-
-- `rankmath-list-redirects`: paginated inventory including IDs and revision tokens.
-- `rankmath-check-redirect`: find exact-source duplicates before adding anything.
-- `rankmath-create-redirect`: add a single guarded, exact-match 301.
-- `rankmath-update-redirect`: change the destination only with its current revision token.
-- `rankmath-delete-redirect`: permanently remove an ID only with its current revision token.
-- `rankmath-bulk-import-redirects`: preview up to 50 mappings, detect duplicates/conflicts, then import only after supplying the current inventory revision and `apply: true`.
-
-Write abilities are administrator-only and disabled by default under **Settings → BitwiseCode Agent Tools for MCP**. Redirect targets must be local to the WordPress site, either a relative path or a full same-site URL; homepage targets are allowed. These abilities use Rank Math's own redirection model, rather than writing directly to its database. Importing redirect rules does not remove existing theme-level PHP redirects, which must be audited separately.
+The public edition excludes remote administration, menu and redirect operations, arbitrary custom post types, same-site URL probes and arbitrary revision restoration. New post/page and Elementor text writes reject shortcodes and block markup; ordinary sanitized HTML remains supported. Performance audits only target the homepage or an exact public post/page permalink. The original repository branch retains the legacy functionality independently of this release.
 
 ## Permissions
 

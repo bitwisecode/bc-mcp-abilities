@@ -174,7 +174,11 @@ final class BC_MCP_Abilities_Elementor {
 				if ( ! isset( $node['settings'] ) || ! is_array( $node['settings'] ) ) {
 					$node['settings'] = array();
 				}
-				$node['settings'][ $fields[ $type ] ] = 'text-editor' === $type ? wp_kses_post( $text ) : sanitize_text_field( $text );
+				$value = 'text-editor' === $type ? wp_kses_post( $text ) : sanitize_text_field( $text );
+				if ( ! BC_MCP_Abilities::static_content( $value ) ) {
+					return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
+				}
+				$node['settings'][ $fields[ $type ] ] = $value;
 			}
 			if ( isset( $node['elements'] ) && is_array( $node['elements'] ) ) {
 				$result = self::replace_text( $node['elements'], $id, $text, $matches, $depth + 1 );

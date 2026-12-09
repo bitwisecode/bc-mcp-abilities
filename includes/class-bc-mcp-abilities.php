@@ -210,6 +210,17 @@ final class BC_MCP_Abilities {
 	}
 
 	/**
+	 * Reject shortcode-like syntax and block markup in newly supplied text.
+	 * Ordinary HTML is sanitized separately; no dynamic content is accepted.
+	 *
+	 * @param string $value Sanitized content value.
+	 * @return bool
+	 */
+	public static function static_content( $value ) {
+		return is_string( $value ) && ! preg_match( '~\[\[?/?[^\s<>&/\[\]=]+(?:[\s/\]])|<!--\s*/?wp:~i', $value );
+	}
+
+	/**
 	 * Can read using the native WordPress Abilities API.
 	 *
 	 * @param mixed $slug Callback input.
@@ -497,6 +508,11 @@ final class BC_MCP_Abilities {
 		if ( ! in_array( $type, array( 'post', 'page' ), true ) || ! current_user_can( get_post_type_object( $type )->cap->create_posts ) ) {
 			return new WP_Error( 'bc_mcp_create_forbidden', __( 'Not allowed to create this post type.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
+		foreach ( array( 'title', 'content', 'excerpt' ) as $field ) {
+			if ( isset( $input[ $field ] ) && ! self::static_content( 'content' === $field ? wp_kses_post( $input[ $field ] ) : sanitize_textarea_field( $input[ $field ] ) ) ) {
+				return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
+			}
+		}
 		$id = wp_insert_post(
 			array(
 				'post_type'    => $type,
@@ -535,6 +551,9 @@ final class BC_MCP_Abilities {
 		) as $input_key => $field ) {
 			if ( array_key_exists( $input_key, $input ) ) {
 				$updates[ $field ] = 'content' === $input_key ? wp_kses_post( $input[ $input_key ] ) : ( 'title' === $input_key ? sanitize_text_field( $input[ $input_key ] ) : sanitize_textarea_field( $input[ $input_key ] ) );
+				if ( ! self::static_content( $updates[ $field ] ) ) {
+					return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
+				}
 			}
 		}
 		if ( 1 === count( $updates ) ) {

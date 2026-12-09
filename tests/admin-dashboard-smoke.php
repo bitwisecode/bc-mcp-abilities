@@ -68,6 +68,9 @@ foreach ( array( 'Developer preview', 'development preview', 'staging', 'Ready t
 }
 
 
+foreach ( array( 'list-menus', 'get-menu', 'create-menu', 'add-menu-item', 'rankmath-list-redirects', 'rankmath-check-redirect', 'rankmath-create-redirect', 'rankmath-update-redirect', 'rankmath-delete-redirect', 'rankmath-bulk-import-redirects', 'content-types', 'search-custom-content', 'get-custom-content', 'create-custom-draft', 'update-custom-content', 'check-url', 'restore-revision' ) as $slug ) {
+	$assert( false === strpos( $markup, 'bc-mcp-abilities/' . $slug ), 'Excluded public ability appears in admin UI: ' . $slug );
+}
 $assert( isset( BC_MCP_Abilities_Admin::writable_abilities()['create-draft'] ), 'Original ability registration missing.' );
 
 update_option( BC_MCP_Abilities_Admin::OPTION, $previous_writes );

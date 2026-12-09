@@ -58,7 +58,7 @@ final class BC_MCP_Abilities_Performance {
 	private static function clean_path( $path ) {
 		if ( ! is_string( $path ) || strlen( $path ) > 1024 || '' === $path || '/' !== $path[0] ||
 			0 === strpos( $path, '//' ) || false !== strpos( $path, '\\' ) ||
-			false !== strpos( $path, '#' ) || false !== strpos( $path, '@' ) ||
+			false !== strpos( $path, '#' ) || false !== strpos( $path, '@' ) || false !== strpos( $path, '?' ) ||
 			preg_match( '~(?:^|/)\\.\\.(?:/|$)|[\\x00-\\x1f]~', $path ) ) {
 			return new WP_Error( 'bc_mcp_performance_path', __( 'Supply a safe root-relative same-site path.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
@@ -143,6 +143,13 @@ final class BC_MCP_Abilities_Performance {
 			return new WP_Error( 'bc_mcp_performance_categories', __( 'Unsupported Lighthouse categories.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$url = home_url( $path );
+		if ( '/' !== $path ) {
+			$post_id = url_to_postid( $url );
+			$post    = $post_id ? get_post( $post_id ) : null;
+			if ( ! $post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || 'publish' !== $post->post_status || '' !== $post->post_password || get_permalink( $post ) !== $url ) {
+				return new WP_Error( 'bc_mcp_performance_public_page', __( 'Audit only the homepage or an exact published post or page permalink.', 'bitwisecode-agent-tools-for-mcp' ) );
+			}
+		}
 		if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) ) {
 			return new WP_Error( 'bc_mcp_performance_https', __( 'A public HTTPS WordPress site is required.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}

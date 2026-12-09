@@ -403,6 +403,11 @@ final class BC_MCP_Abilities_Elementor_Agent {
 				$output[ $key ] = sanitize_text_field( $value );
 			}
 		}
+		foreach ( $output as $value ) {
+			if ( ! BC_MCP_Abilities::static_content( $value ) ) {
+				return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
+			}
+		}
 		return $output;
 	}
 
@@ -691,7 +696,7 @@ final class BC_MCP_Abilities_Elementor_Agent {
 		}
 		$type   = (string) $input['post_type'];
 		$object = get_post_type_object( $type );
-		if ( ! $object || ! current_user_can( $object->cap->create_posts ) ) {
+		if ( ! in_array( $type, array( 'post', 'page' ), true ) || ! $object || ! current_user_can( $object->cap->create_posts ) || ! BC_MCP_Abilities::static_content( sanitize_text_field( $input['title'] ) ) ) {
 			return new WP_Error( 'bc_mcp_elementor_create_denied', __( 'You do not have permission to create this document.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
 		$post_id = wp_insert_post(
