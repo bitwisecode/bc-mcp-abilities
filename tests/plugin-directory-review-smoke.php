@@ -64,6 +64,12 @@ foreach (
 
 $assert( array( 'create-draft' ) === BC_MCP_Abilities_Admin::sanitize( array( 'create-draft', array( 'nested' ), 'invalid-action' ) ), 'Write allowlist sanitizer must reject nested and unknown values.' );
 $assert( array( 'site-info' ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( 'site-info', array( 'nested' ), 'invalid-action' ) ), 'Read denylist sanitizer must reject nested and unknown values.' );
+$read_slugs = array_keys( BC_MCP_Abilities::read_catalog() );
+$marker = BC_MCP_Abilities_Admin::READ_ENABLED_FORM;
+$assert( array() === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array_merge( array( $marker ), $read_slugs ) ), 'All ON read switches must result in no disabled reads.' );
+$assert( $read_slugs === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( $marker ) ), 'All OFF read switches must disable all known reads.' );
+$assert( array_values( array_diff( $read_slugs, array( 'site-info' ) ) ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( $marker, 'site-info', 'invalid-action', array( 'nested' ) ) ), 'Positive read form must enable only selected registered abilities.' );
+$assert( array( 'site-info' ) === BC_MCP_Abilities_Admin::sanitize_disabled_reads( array( 'site-info' ) ), 'Legacy saved denylist semantics must remain unchanged.' );
 $assert( '0' === BC_MCP_Abilities_Connections::sanitize_toggle( array( '1' ) ), 'Connection flags must reject array input without conversion warnings.' );
 
 foreach ( array( 'content', 'menus', 'rank-math-redirects' ) as $module ) {

@@ -330,23 +330,23 @@ final class BC_MCP_Abilities_UI {
 	private static function read_only_catalog() {
 		$items = BC_MCP_Abilities::read_catalog();
 		?>
-		<details class="bc-card bc-readonly-catalog">
+		<details class="bc-card bc-readonly-catalog" open>
 			<summary>
 				<span><strong><?php esc_html_e( 'Read-only access', 'bitwisecode-agent-tools-for-mcp' ); ?></strong><small><?php esc_html_e( 'Choose which read-only actions are available to connected AI assistants.', 'bitwisecode-agent-tools-for-mcp' ); ?></small></span>
 				<span class="bc-readonly-number"><?php echo esc_html( sprintf( /* translators: %d: number of read-only actions. */ _n( '%d read-only action', '%d read-only actions', count( $items ), 'bitwisecode-agent-tools-for-mcp' ), count( $items ) ) ); ?></span>
 			</summary>
 			<form method="post" action="options.php" class="bc-read-exposure-form">
 				<?php settings_fields( 'bc_mcp_read_abilities' ); ?>
-				<input type="hidden" name="<?php echo esc_attr( BC_MCP_Abilities_Admin::READ_DISABLED_OPTION ); ?>[]" value="" />
-				<p class="bc-muted"><?php esc_html_e( 'Select an action to hide it from connected assistants. Read-only actions are available by default to users with the appropriate WordPress permissions. You can change these choices at any time.', 'bitwisecode-agent-tools-for-mcp' ); ?></p>
+				<input type="hidden" name="<?php echo esc_attr( BC_MCP_Abilities_Admin::READ_DISABLED_OPTION ); ?>[]" value="<?php echo esc_attr( BC_MCP_Abilities_Admin::READ_ENABLED_FORM ); ?>" />
+				<p class="bc-muted"><?php esc_html_e( 'ON allows read access; OFF hides the action. Save read-only settings to apply your choices. WordPress user permissions still apply. Existing choices are preserved.', 'bitwisecode-agent-tools-for-mcp' ); ?></p>
 				<div class="bc-readonly-list">
 					<?php foreach ( $items as $slug => $item ) : ?>
 						<label class="bc-read-toggle">
 							<span><strong><?php echo esc_html( $item['label'] ); ?></strong><code><?php echo esc_html( 'bc-mcp-abilities/' . $slug ); ?></code><small><?php echo esc_html( $item['description'] ); ?></small></span>
 							<span class="bc-switch">
-								<input type="checkbox" name="<?php echo esc_attr( BC_MCP_Abilities_Admin::READ_DISABLED_OPTION ); ?>[]" value="<?php echo esc_attr( $slug ); ?>" <?php checked( BC_MCP_Abilities_Admin::is_read_disabled( $slug ) ); ?> />
+								<input type="checkbox" name="<?php echo esc_attr( BC_MCP_Abilities_Admin::READ_DISABLED_OPTION ); ?>[]" value="<?php echo esc_attr( $slug ); ?>" <?php checked( ! BC_MCP_Abilities_Admin::is_read_disabled( $slug ) ); ?> />
 								<span class="bc-switch-track" aria-hidden="true"></span>
-								<span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: %s: ability label. */ __( 'Hide %s from AI clients', 'bitwisecode-agent-tools-for-mcp' ), $item['label'] ) ); ?></span>
+								<span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: %s: ability label. */ __( 'Allow %s for AI clients', 'bitwisecode-agent-tools-for-mcp' ), $item['label'] ) ); ?></span>
 							</span>
 						</label>
 					<?php endforeach; ?>

@@ -22,6 +22,11 @@ final class BC_MCP_Abilities_Admin {
 	const READ_DISABLED_OPTION = 'bc_mcp_abilities_disabled_reads';
 
 	/**
+	 * Marker distinguishing the positive read-access form from a stored denylist.
+	 */
+	const READ_ENABLED_FORM = '__bc_enabled_reads_v1';
+
+	/**
 	 * Human-readable descriptions for opt-in write abilities.
 	 *
 	 * @return array<string,string>
@@ -168,6 +173,11 @@ final class BC_MCP_Abilities_Admin {
 		}
 		$catalog = BC_MCP_Abilities::read_catalog();
 		$values  = array_map( 'sanitize_key', array_filter( $value, 'is_string' ) );
+		// The dashboard submits enabled reads; keep the existing stored denylist
+		// format so upgrades and programmatic option updates preserve their meaning.
+		if ( in_array( self::READ_ENABLED_FORM, $values, true ) ) {
+			return array_values( array_diff( array_keys( $catalog ), $values ) );
+		}
 		return array_values( array_intersect( array_keys( $catalog ), $values ) );
 	}
 

@@ -59,3 +59,7 @@ Public release reduces the catalog from 54 to 37 abilities (18 writes). Removed 
 ## Phase 6 — Release quality gates
 
 Phase 5 functional workflows passed. Fixed two PHPCS errors, 18 alignment warnings and missing-ability lookup debug notices. WordPress 7.2 was released December 8, 2026; readme now targets 7.2, with explicit 6.9/7.2 smoke test matrix and runtime version assertion. A successful 7.2 run is required before submission. Smoke tests fail on debug notices. The ZIP and Plugin Check use the same exact release file manifest; packaging rejects additional source modules and validates headers. GPLv2 license text is bundled. No Plugin Check errors or warnings are suppressed.
+
+### Live read-access UI follow-up
+
+Live diagnosis found all 19 read slugs explicitly saved in the disabled-read option while all 18 writes were enabled. The dashboard previously used visually identical switches with inverse semantics for reads and writes. The read form now uses positive ON = allow, OFF = hide controls and an explicit form marker; the sanitizer converts selected enabled reads into the existing denylist. No saved permission is reset or migrated automatically. Regression coverage verifies all-on, all-off, mixed, legacy storage and admin copy. Live site settings were not changed by this commit.
