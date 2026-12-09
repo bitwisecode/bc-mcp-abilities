@@ -30,11 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Stage release files
-        run: |
-          mkdir -p dist/bitwisecode-agent-tools-for-mcp/includes dist/bitwisecode-agent-tools-for-mcp/assets
-          cp bitwisecode-agent-tools-for-mcp.php readme.txt LICENSE uninstall.php dist/bitwisecode-agent-tools-for-mcp/
-          cp includes/*.php dist/bitwisecode-agent-tools-for-mcp/includes/
-          cp assets/admin.css assets/admin.js dist/bitwisecode-agent-tools-for-mcp/assets/
+        run: python3 scripts/stage-public-release.py
       - uses: wordpress/plugin-check-action@v1
         with:
           build-dir: './dist/bitwisecode-agent-tools-for-mcp'

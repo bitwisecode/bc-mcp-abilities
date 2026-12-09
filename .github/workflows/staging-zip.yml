@@ -11,6 +11,7 @@ on:
       - 'LICENSE'
       - '.github/workflows/staging-zip.yml'
       - 'tests/standalone-smoke.php'
+      - 'scripts/stage-public-release.py'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -25,11 +26,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/bitwisecode-agent-tools-for-mcp/includes dist/bitwisecode-agent-tools-for-mcp/assets
-          cp bitwisecode-agent-tools-for-mcp.php readme.txt LICENSE uninstall.php dist/bitwisecode-agent-tools-for-mcp/
-          cp includes/*.php dist/bitwisecode-agent-tools-for-mcp/includes/
-          cp assets/admin.css assets/admin.js dist/bitwisecode-agent-tools-for-mcp/assets/
+          python3 scripts/stage-public-release.py
           (cd dist && zip -qr bitwisecode-agent-tools-for-mcp.zip bitwisecode-agent-tools-for-mcp)
+          unzip -t dist/bitwisecode-agent-tools-for-mcp.zip
           unzip -l dist/bitwisecode-agent-tools-for-mcp.zip
       - name: Upload staging build
         uses: actions/upload-artifact@v4

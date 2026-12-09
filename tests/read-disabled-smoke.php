@@ -13,7 +13,7 @@ $disabled = get_option( BC_MCP_Abilities_Admin::READ_DISABLED_OPTION, array() );
 if ( ! is_array( $disabled ) || ! in_array( 'list-taxonomies', $disabled, true ) ) {
 	WP_CLI::error( 'The read ability must be disabled in a previous WordPress process.' );
 }
-if ( wp_get_ability( 'bc-mcp-abilities/list-taxonomies' ) ) {
+if ( isset( wp_get_abilities()['bc-mcp-abilities/list-taxonomies'] ) ) {
 	WP_CLI::error( 'Hidden read ability was still registered and discoverable.' );
 }
 if ( ! isset( BC_MCP_Abilities::read_catalog()['list-taxonomies'] ) ) {

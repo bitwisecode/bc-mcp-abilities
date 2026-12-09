@@ -515,7 +515,11 @@ final class BC_MCP_Abilities {
 			'post_content' => isset( $input['content'] ) ? wp_kses_post( $input['content'] ) : '',
 			'post_excerpt' => isset( $input['excerpt'] ) ? sanitize_textarea_field( $input['excerpt'] ) : '',
 		);
-		foreach ( array( 'title' => 'post_title', 'content' => 'post_content', 'excerpt' => 'post_excerpt' ) as $key => $field ) {
+		foreach ( array(
+			'title'   => 'post_title',
+			'content' => 'post_content',
+			'excerpt' => 'post_excerpt',
+		) as $key => $field ) {
 			if ( isset( $input[ $key ] ) && ( ! self::static_content( $input[ $key ] ) || ! self::static_content( $fields[ $field ] ) ) ) {
 				return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
@@ -758,5 +762,4 @@ final class BC_MCP_Abilities {
 			)
 		);
 	}
-
 }

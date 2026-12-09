@@ -10,7 +10,11 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress: ['6.9', '7.2']
     permissions:
       contents: read
     steps:
@@ -18,11 +22,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Pin WordPress release
+        run: |
+          printf '{"core":"https://wordpress.org/wordpress-%s.zip","testsEnvironment":false}\n' "${{ matrix.wordpress }}" > .wp-env.override.json
       - name: Start a disposable WordPress installation
         run: npx --yes @wordpress/env start
+      - name: Verify actual WordPress version
+        run: |
+          npx --yes @wordpress/env run cli wp core version
+          npx --yes @wordpress/env run cli wp eval 'if ( get_bloginfo( "version" ) !== "${{ matrix.wordpress }}" ) { WP_CLI::error( "Unexpected WordPress test version." ); }'
       - name: Enable WordPress debugging for plugin-review regression
         run: |
           npx --yes @wordpress/env run cli wp config set WP_DEBUG true --raw
+          npx --yes @wordpress/env run cli wp config set WP_DEBUG_LOG true --raw
+          npx --yes @wordpress/env run cli wp config set WP_DEBUG_DISPLAY false --raw
           npx --yes @wordpress/env run cli wp eval 'if ( ! defined( "WP_DEBUG" ) || ! WP_DEBUG ) { WP_CLI::error( "WP_DEBUG must be enabled for this release-review smoke run." ); }'
       - name: Activate BitwiseCode Agent Tools for MCP
         run: npx --yes @wordpress/env run cli wp plugin activate bc-mcp-abilities
@@ -40,6 +53,9 @@ jobs:
           npx --yes @wordpress/env run cli wp option update bc_mcp_abilities_disabled_reads '["list-taxonomies"]' --format=json
           npx --yes @wordpress/env run cli wp eval-file /var/www/html/wp-content/plugins/bc-mcp-abilities/tests/read-disabled-smoke.php
           npx --yes @wordpress/env run cli wp option delete bc_mcp_abilities_disabled_reads
+      - name: Fail on plugin debug notices
+        run: |
+          npx --yes @wordpress/env run wordpress sh -c 'if [ -f /var/www/html/wp-content/debug.log ]; then cat /var/www/html/wp-content/debug.log; if grep -E "PHP (Notice|Warning|Fatal error|Deprecated)|called incorrectly" /var/www/html/wp-content/debug.log; then exit 1; fi; fi'
       - name: Stop disposable WordPress environment
         if: always()
         run: npx --yes @wordpress/env stop || true

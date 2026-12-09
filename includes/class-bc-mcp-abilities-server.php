@@ -459,11 +459,11 @@ final class BC_MCP_Abilities_Server {
 		if ( ! is_string( $name ) || 0 !== strpos( $name, 'bc-mcp-abilities/' ) ) {
 			return null;
 		}
-		if ( ! function_exists( 'wp_get_ability' ) || ! preg_match( '~^bc-mcp-abilities/[a-z0-9-]+$~', $name ) ) {
+		if ( ! function_exists( 'wp_get_abilities' ) || ! preg_match( '~^bc-mcp-abilities/[a-z0-9-]+$~', $name ) ) {
 			return null;
 		}
-		$ability = wp_get_ability( $name );
-		return $ability && null !== BC_MCP_Abilities::registered_policy( $name ) ? $ability : null;
+		$abilities = wp_get_abilities();
+		return isset( $abilities[ $name ] ) && null !== BC_MCP_Abilities::registered_policy( $name ) ? $abilities[ $name ] : null;
 	}
 
 	/**
