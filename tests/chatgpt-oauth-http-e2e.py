@@ -21,6 +21,7 @@ import hashlib
 import html
 from http.cookiejar import CookieJar
 import json
+import os
 import re
 import secrets
 import sys
@@ -38,7 +39,7 @@ USER, PASSWORD = sys.argv[2], sys.argv[3]
 LOW_USER = sys.argv[4] if len(sys.argv) > 5 else None
 LOW_PASSWORD = sys.argv[5] if len(sys.argv) > 5 else None
 MCP = BASE + "/wp-json/bc-mcp/v1/server"
-REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect"
+REDIRECT = os.environ.get("BC_MCP_TEST_REDIRECT", "https://chatgpt.com/connector_platform_oauth_redirect")
 FAILURES = []
 
 
@@ -224,8 +225,10 @@ for tool in tools:
 details = {}
 client_id, tokens = oauth_token(USER, PASSWORD, details=details)
 access = tokens.get("access_token", "")
-check(bool(access), "DCR + consent + PKCE token exchange issues an access token", tokens)
-check(tokens.get("token_type") == "Bearer", "token_type is Bearer", tokens)
+check(bool(access), "DCR + consent + PKCE token exchange issues an access token", tokens.get("error", ""))
+if not access:
+    sys.exit(1)
+check(tokens.get("token_type") == "Bearer", "token_type is Bearer")
 consent_headers = details.get("consent_headers", {})
 check(header(consent_headers, "X-Frame-Options").upper() == "DENY", "consent page refuses framing (X-Frame-Options)", header(consent_headers, "X-Frame-Options"))
 check("frame-ancestors 'none'" in header(consent_headers, "Content-Security-Policy"), "consent page refuses framing (CSP frame-ancestors)", header(consent_headers, "Content-Security-Policy"))
@@ -235,7 +238,7 @@ check(details.get("callback_state") == "e2e state/with+chars", "state is returne
 # 3b. A browser that is not yet signed in to WordPress (the common first-time path).
 lo_details = {}
 _, logged_out = oauth_token(USER, PASSWORD, logged_out_start=True, details=lo_details)
-check(bool(logged_out.get("access_token")), "a logged-out user goes through wp-login and back to consent with the request intact", logged_out)
+check(bool(logged_out.get("access_token")), "a logged-out user goes through wp-login and back to consent with the request intact", logged_out.get("error", ""))
 
 
 def redeem_again(d):
@@ -263,6 +266,18 @@ check(status == 200 and '"isError":false' in body, "read-only bc-execute-ability
 if "site-info" not in json.dumps(listed):
     status, _, body = rpc("tools/call", 51, {"name": "bc-execute-ability", "arguments": {"ability_name": "bc-mcp-abilities/site-info", "parameters": {}}}, token=access)
     check(status == 200 and '"isError":true' in body, "abilities outside the user's WordPress permissions stay refused", f"{status} {body[:200]}")
+status, _, body = rpc("tools/call", 52, {"name": "bc-get-ability-info", "arguments": {"ability_name": "bc-mcp-abilities/site-info"}}, token=access)
+info = json.loads(json.loads(body).get("result", {}).get("content", [{}])[0].get("text", "{}")) if status == 200 else {}
+check(isinstance(info.get("input_schema", {}).get("properties"), dict), "empty ability schema properties is a JSON object")
+for excluded in ("create-menu", "rankmath-create-redirect", "create-custom-draft", "restore-revision", "check-url"):
+    status, _, body = rpc("tools/call", 53, {"name": "bc-execute-ability", "arguments": {"ability_name": "bc-mcp-abilities/" + excluded, "parameters": {}, "confirmed": True}}, token=access)
+    check(status == 200 and '"isError":true' in body, "removed ability refused: " + excluded)
+status, _, body = rpc("tools/call", 54, {"name": "bc-execute-ability", "arguments": {"ability_name": "bc-mcp-abilities/create-draft", "parameters": {"post_type": "post", "title": "Unapproved E2E draft"}}}, token=access)
+check(status == 200 and '"isError":true' in body, "unconfirmed draft write refused")
+status, _, body = rpc("tools/call", 55, {"name": "bc-execute-ability", "arguments": {"ability_name": "bc-mcp-abilities/create-draft", "parameters": {"post_type": "post", "title": "Disabled E2E draft"}, "confirmed": True}}, token=access)
+check(status == 200 and '"isError":true' in body, "confirmed but disabled draft write refused")
+status, _, _ = send("POST", BASE + "/bc-mcp/oauth/revoke", {"client_id": client_id, "token": "unknown-opaque-token"}, form=True)
+check(status == 200, "unknown opaque token revocation is idempotent")
 status, _, body = rpc("resources/list", 6, token=access)
 check(status == 200 and '"code":-32601' in body, "unsupported method returns JSON-RPC -32601", f"{status} {body[:160]}")
 
@@ -282,10 +297,11 @@ check(status == 405, "GET (no SSE stream) returns 405", status)
 
 # 6. Refresh rotation and revocation.
 refresh = tokens.get("refresh_token", "")
+check(bool(refresh), "offline_access issues refresh token")
 if refresh:
     status, _, body = send("POST", BASE + "/bc-mcp/oauth/token", {"grant_type": "refresh_token", "refresh_token": refresh, "client_id": client_id, "resource": MCP}, form=True)
     rotated = json.loads(body) if status == 200 else {}
-    check(bool(rotated.get("access_token")) and rotated.get("refresh_token") != refresh, "refresh token rotates", body[:160])
+    check(bool(rotated.get("access_token")) and rotated.get("refresh_token") != refresh, "refresh token rotates", status)
     status, _, _ = rpc("tools/call", 10, {"name": "bc-list-abilities", "arguments": {}}, token=rotated.get("access_token", ""))
     check(status == 200, "rotated access token works", status)
     status, _, _ = send("POST", BASE + "/bc-mcp/oauth/token", {"grant_type": "refresh_token", "refresh_token": refresh, "client_id": client_id, "resource": MCP}, form=True)

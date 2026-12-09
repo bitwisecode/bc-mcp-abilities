@@ -473,11 +473,15 @@ final class BC_MCP_Abilities_Server {
 	 * @return array
 	 */
 	private static function ability_info( $ability ) {
+		$input_schema = $ability->get_input_schema();
+		if ( isset( $input_schema['properties'] ) && array() === $input_schema['properties'] ) {
+			$input_schema['properties'] = (object) array();
+		}
 		return array(
 			'name'          => $ability->get_name(),
 			'label'         => $ability->get_label(),
 			'description'   => $ability->get_description(),
-			'input_schema'  => $ability->get_input_schema(),
+			'input_schema'  => $input_schema,
 			'output_schema' => $ability->get_output_schema(),
 		);
 	}

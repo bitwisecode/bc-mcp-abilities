@@ -63,3 +63,7 @@ Phase 5 functional workflows passed. Fixed two PHPCS errors, 18 alignment warnin
 ### Live read-access UI follow-up
 
 Live diagnosis found all 19 read slugs explicitly saved in the disabled-read option while all 18 writes were enabled. The dashboard previously used visually identical switches with inverse semantics for reads and writes. The read form now uses positive ON = allow, OFF = hide controls and an explicit form marker; the sanitizer converts selected enabled reads into the existing denylist. No saved permission is reset or migrated automatically. Regression coverage verifies all-on, all-off, mixed, legacy storage and admin copy. Live site settings were not changed by this commit.
+
+## Phase 7 — Comprehensive integration testing
+
+Live read checks confirmed site identity, content, media, taxonomy and Rank Math operations; inactive Elementor and WooCommerce returned explicit unavailable errors. The live site was not modified. Added TLS HTTP OAuth coverage and installed-ZIP lifecycle checks in disposable CI, plus integration coverage for stock, order-report data minimization and Rank Math. Deactivation now revokes all grants; unknown opaque revocation tokens are accepted idempotently per RFC 7009; empty ability schema properties serialize as an object. These checks still require successful CI completion before the final submission.

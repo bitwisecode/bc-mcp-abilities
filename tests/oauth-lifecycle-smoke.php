@@ -80,6 +80,8 @@ foreach ( array(
 	$assert( is_wp_error( $call( 'validate_form', wp_slash( $bad ) ) ), 'Malformed OAuth field must be rejected, not repaired.' );
 }
 
+$assert( array( 'token' => 'unknown-opaque-token' ) === $call( 'validate_form', array( 'token' => 'unknown-opaque-token' ) ), 'Unknown revocation tokens must reach the idempotent revocation handler.' );
+
 $redirect = 'https://chatgpt.com/connector_platform_oauth_redirect';
 $registration = $call( 'registration_input', wp_json_encode( array( 'redirect_uris' => array( $redirect ), 'client_name' => '<b>Example</b>', 'token_endpoint_auth_method' => 'none', 'unknown' => 'ignored' ) ) );
 $assert( array( 'redirect_uris' => array( $redirect ), 'client_name' => 'Example' ) === $registration, 'Registration must only return validated URLs and sanitized client names.' );

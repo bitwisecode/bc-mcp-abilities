@@ -27,7 +27,7 @@ foreach ( array( 'yoast-seo-read', 'yoast-seo-update', 'wc-update-prices' ) as $
 }
 $assert( ! BC_MCP_Abilities_Admin::is_enabled( 'yoast-seo-update' ), 'Yoast write must be disabled initially.' );
 $assert( ! BC_MCP_Abilities_Admin::is_enabled( 'wc-update-prices' ), 'Price write must be disabled initially.' );
-update_option( BC_MCP_Abilities_Admin::OPTION, array( 'yoast-seo-update', 'wc-update-prices' ) );
+update_option( BC_MCP_Abilities_Admin::OPTION, array( 'yoast-seo-update', 'wc-update-prices', 'wc-update-stock' ) );
 
 $post_id = wp_insert_post(
 	array(
@@ -83,6 +83,8 @@ if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) && method_
 $product = new WC_Product_Simple();
 $product->set_name( 'BC MCP temporary price test' );
 $product->set_status( 'publish' );
+$product->set_manage_stock( true );
+$product->set_stock_quantity( 10 );
 $product->set_regular_price( '29.00' );
 $product->set_price( '29.00' );
 $product_id = $product->save();
@@ -113,9 +115,35 @@ $bad = BC_MCP_Abilities_Release_Integrations::update_prices(
 );
 $assert( is_wp_error( $bad ), 'Sale price greater than regular must fail.' );
 
+$stock = wp_get_ability( 'bc-mcp-abilities/wc-product' )->execute( array( 'product_id' => $product_id ) );
+$stock_input = array(
+	'product_id'        => $product_id,
+	'expected_revision' => $stock['data']['inventory_revision'],
+	'stock_quantity'    => 7,
+);
+$stock_result = wp_get_ability( 'bc-mcp-abilities/wc-update-stock' )->execute( $stock_input );
+$assert( ! is_wp_error( $stock_result ) && 7 === (int) wc_get_product( $product_id )->get_stock_quantity(), 'Stock update failed.' );
+$assert( is_wp_error( wp_get_ability( 'bc-mcp-abilities/wc-update-stock' )->execute( $stock_input ) ), 'Stale stock update must fail.' );
+$order = wc_create_order();
+$assert( ! is_wp_error( $order ), 'Order fixture creation failed.' );
+$order->set_billing_first_name( 'PrivateFixtureName' );
+$order->set_billing_email( 'private-fixture@example.test' );
+$order->set_billing_address_1( 'PrivateFixtureAddress' );
+$order->set_total( 25 );
+$order->save();
+$report = wp_get_ability( 'bc-mcp-abilities/wc-order-report' )->execute( array( 'per_page' => 25 ) );
+$assert( ! is_wp_error( $report ), 'Order report failed.' );
+$matching = array_values( array_filter( $report['data']['orders'], static function ( $row ) use ( $order ) {
+	return $row['id'] === $order->get_id();
+} ) );
+$assert( 1 === count( $matching ), 'Order fixture missing from report.' );
+$assert( ! array_diff( array_keys( $matching[0] ), array( 'id', 'status', 'total', 'currency', 'created' ) ), 'Order report exposed unexpected fields.' );
+$assert( false === strpos( wp_json_encode( $report ), 'PrivateFixture' ) && false === strpos( wp_json_encode( $report ), 'private-fixture@example.test' ), 'Order report leaked private data.' );
+$order->delete( true );
+
 wp_delete_post( $post_id, true );
 wp_delete_post( $product_id, true );
 update_option( BC_MCP_Abilities_Admin::OPTION, $previous_opt );
 wp_set_current_user( $previous_user );
 
-WP_CLI::success( 'Yoast real metadata edits and WooCommerce regular/sale prices, concurrency and validation passed.' );
+WP_CLI::success( 'Yoast real metadata edits and WooCommerce regular/sale prices, concurrency, validation, stock updates and order report privacy passed.' );

@@ -32,7 +32,7 @@ This plugin is limited to content and related data. It does not expose plugin or
 
 * Built-in OAuth connections ask users to sign in to WordPress and approve the assistant's access.
 * Administrators can see every connected assistant and revoke one or all of them.
-* Changing a user's password or role disconnects that user's assistants.
+* Changing a user's password or role disconnects that user's assistants. Deactivating the plugin disconnects all assistants; reactivation requires a new authorization.
 * An activity history shows which actions ran, by which user and with what result, for up to seven days.
 
 == Privacy & External Services ==

@@ -169,6 +169,8 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return void
 	 */
 	public static function deactivate() {
+		// Deactivation invalidates all grants, including pending authorization codes.
+		self::revoke_all();
 		wp_clear_scheduled_hook( 'bc_mcp_prune_activity' );
 		wp_unschedule_hook( 'bc_mcp_oauth_remove_lock' );
 		delete_option( 'bc_mcp_oauth_rewrite_version' );
@@ -359,8 +361,10 @@ final class BC_MCP_Abilities_OAuth {
 				return esc_url_raw( $value, array( 'http', 'https' ) ) === $value ? $value : null;
 			case 'code':
 			case 'refresh_token':
-			case 'token':
 				return preg_match( '/\A[a-f0-9]{64}\z/', $value ) ? $value : null;
+			case 'token':
+				// RFC 7009 permits unknown opaque tokens; revoke() checks the issued format.
+				return $value;
 			case 'code_challenge':
 				return preg_match( '/\A[A-Za-z0-9_-]{43}\z/', $value ) ? $value : null;
 			case 'code_verifier':
