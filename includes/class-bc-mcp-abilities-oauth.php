@@ -346,6 +346,9 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! isset( $from[ $key ] ) || ! is_string( $from[ $key ] ) ) {
 			return '';
 		}
+		// OAuth state, PKCE verifiers and redirect URI values are opaque. Do not
+		// apply generic text sanitization that could silently change their bytes.
+		// Their formats, limits and exact match rules are verified by callers.
 		return trim( (string) wp_unslash( $from[ $key ] ) );
 	}
 
@@ -463,6 +466,8 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! is_string( $raw ) || strlen( $raw ) > 16384 ) {
 			self::fail( 'invalid_client_metadata' );
 		}
+		// JSON decoding is only parsing. All accepted fields are individually
+		// validated/allowlisted below before storing or using client metadata.
 		$body = json_decode( $raw, true );
 		if ( ! is_array( $body ) || ! isset( $body['redirect_uris'] ) || ! is_array( $body['redirect_uris'] ) || ! count( $body['redirect_uris'] ) || count( $body['redirect_uris'] ) > 4 ) {
 			self::fail( 'invalid_client_metadata' );
@@ -909,11 +914,11 @@ final class BC_MCP_Abilities_OAuth {
 			self::fail( 'access_denied', 403 );
 		}
 		if ( $is_post ) {
-			$nonce = self::field( '_wpnonce', self::submitted() );
+			$nonce = sanitize_text_field( self::field( '_wpnonce', self::submitted() ) );
 			if ( ! wp_verify_nonce( $nonce, 'bc_mcp_oauth_consent_' . $auth['client_id'] ) ) {
 				self::fail( 'invalid_request', 403 );
 			}
-			$choice = self::field( 'bc_decision', self::submitted() );
+			$choice = sanitize_key( self::field( 'bc_decision', self::submitted() ) );
 			if ( 'approve' !== $choice ) {
 				self::trace( 'authorization', 'denied' );
 				self::client_redirect(
