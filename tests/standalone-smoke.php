@@ -73,7 +73,7 @@ $filtered_input = $protocol_method->invoke(
 $expect( 'st/a+te=1&x%y' === $filtered_input['state'], 'OAuth opaque state must be preserved byte-for-byte.' );
 $expect( false === strpos( $filtered_input['_wpnonce'], '<' ), 'OAuth nonce field must be sanitized before verification.' );
 $expect( 'https://claude.ai/api/mcp/auth_callback' === $filtered_input['redirect_uri'], 'Canonical Claude redirect must remain intact.' );
-$expect( ! isset( $filtered_input['code'], $filtered_input['unknown'] ), 'OAuth input reader must reject nested and unknown fields.' );
+$expect( ! isset( $filtered_input['code'] ) && ! isset( $filtered_input['unknown'] ), 'OAuth input reader must reject nested and unknown fields.' );
 
 $canonical = BC_MCP_Abilities_Server::endpoint();
 $expect( BC_MCP_Abilities_OAuth::valid_token_resource( $canonical, $canonical ), 'Matching resource must be permitted on token exchange.' );
