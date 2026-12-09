@@ -619,7 +619,13 @@ final class BC_MCP_Abilities_Server {
 			if ( in_array( $slug, $writes, true ) && true !== ( $args['confirmed'] ?? false ) ) {
 				return self::tool_result( array( 'error' => 'Explicit user confirmation is required for WordPress writes.' ), true );
 			}
-			$input  = isset( $args['parameters'] ) && is_array( $args['parameters'] ) ? $args['parameters'] : array();
+			$input = isset( $args['parameters'] ) && is_array( $args['parameters'] ) ? $args['parameters'] : array();
+			// Defense in depth: explicitly check the specific ability's
+			// authorization under the OAuth user's WordPress identity.
+			// WP_Ability::execute() validates input and checks this again.
+			if ( true !== $ability->check_permissions( $input ) ) {
+				return self::tool_result( array( 'error' => 'The connected WordPress user is not permitted to execute this ability.' ), true );
+			}
 			$output = $ability->execute( $input );
 			if ( is_wp_error( $output ) ) {
 				return self::tool_result( array( 'error' => $output->get_error_message() ), true );
