@@ -19,6 +19,23 @@ final class BC_MCP_Abilities {
 	private static $read_catalog = array();
 
 	/**
+	 * First-party registered ability names and their immutable read/write policy.
+	 *
+	 * @var array<string,bool>
+	 */
+	private static $registered = array();
+
+	/**
+	 * Return the policy for an ability registered by this plugin, or null.
+	 *
+	 * @param string $name Full ability name.
+	 * @return bool|null
+	 */
+	public static function registered_policy( $name ) {
+		return self::$registered[ $name ] ?? null;
+	}
+
+	/**
 	 * Return all first-party read-only entries for the exposure settings.
 	 *
 	 * @return array
@@ -119,8 +136,9 @@ final class BC_MCP_Abilities {
 			}
 		}
 
-		wp_register_ability(
-			'bc-mcp-abilities/' . $slug,
+		$name    = 'bc-mcp-abilities/' . $slug;
+		$ability = wp_register_ability(
+			$name,
 			array(
 				'label'               => $label,
 				'description'         => $description,
@@ -128,6 +146,10 @@ final class BC_MCP_Abilities {
 				'input_schema'        => $inputs,
 				'output_schema'       => self::output_schema(),
 				'execute_callback'    => static function ( $input = array() ) use ( $callback, $slug, $read_only ) {
+					// Enforce the same policy even if a transport invokes this callback directly.
+					if ( ! self::permitted( $slug, $read_only ) ) {
+						return new WP_Error( 'bc_mcp_ability_forbidden', __( 'This ability is not permitted.', 'bitwisecode-agent-tools-for-mcp' ) );
+					}
 					$handler = is_array( $callback ) ? $callback : array( __CLASS__, $callback );
 					try {
 						$result = call_user_func( $handler, $input );
@@ -140,7 +162,7 @@ final class BC_MCP_Abilities {
 					}
 				},
 				'permission_callback' => static function () use ( $read_only, $slug ) {
-					return $read_only ? self::can_read( $slug ) : self::can_write( $slug );
+					return self::permitted( $slug, $read_only );
 				},
 				'meta'                => array(
 					'public'       => true,
@@ -154,6 +176,20 @@ final class BC_MCP_Abilities {
 				),
 			)
 		);
+		if ( $ability instanceof WP_Ability ) {
+			self::$registered[ $name ] = $read_only;
+		}
+	}
+
+	/**
+	 * Shared permission gate for native and MCP ability execution.
+	 *
+	 * @param string $slug Ability slug.
+	 * @param bool   $read_only Whether the ability is read-only.
+	 * @return bool
+	 */
+	private static function permitted( $slug, $read_only ) {
+		return $read_only ? self::can_read( $slug ) : self::can_write( $slug );
 	}
 
 	/**
@@ -184,8 +220,17 @@ final class BC_MCP_Abilities {
 			return false;
 		}
 		// Infrastructure and installed-plugin details are administrator-only.
-		if ( 'site-info' === $slug ) {
+		if ( in_array( $slug, array( 'site-info', 'pagespeed-audit', 'rankmath-list-redirects', 'rankmath-check-redirect' ), true ) ) {
 			return is_user_logged_in() && current_user_can( 'manage_options' );
+		}
+		if ( in_array( $slug, array( 'list-menus', 'get-menu' ), true ) ) {
+			return is_user_logged_in() && current_user_can( 'edit_theme_options' );
+		}
+		if ( 'wc-order-report' === $slug ) {
+			return is_user_logged_in() && current_user_can( 'manage_woocommerce' );
+		}
+		if ( in_array( $slug, array( 'wc-products', 'wc-product' ), true ) ) {
+			return is_user_logged_in() && ( current_user_can( 'edit_products' ) || current_user_can( 'manage_woocommerce' ) );
 		}
 		return is_user_logged_in() && current_user_can( 'edit_posts' );
 	}
@@ -199,6 +244,7 @@ final class BC_MCP_Abilities {
 	public static function can_write( $slug ) {
 		return is_user_logged_in()
 			&& current_user_can( 'manage_options' )
+			&& isset( BC_MCP_Abilities_Admin::writable_abilities()[ $slug ] )
 			&& BC_MCP_Abilities_Admin::is_enabled( $slug );
 	}
 

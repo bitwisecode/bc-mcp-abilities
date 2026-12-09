@@ -63,6 +63,9 @@ $valid_form = array(
 $clean = $call( 'validate_form', wp_slash( $valid_form ) );
 $expected = $valid_form;
 unset( $expected['unknown_field'] );
+$assert( is_array( $clean ), 'Valid OAuth form must be accepted.' );
+ksort( $expected );
+ksort( $clean );
 $assert( $expected === $clean, 'Valid OAuth values must survive unslashing unchanged, with unknown fields excluded.' );
 foreach ( array(
 	array( 'state' => array( 'bad' ) ),

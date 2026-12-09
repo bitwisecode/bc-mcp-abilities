@@ -172,7 +172,7 @@ $listed   = $authed(
 $assert( 200 === $listed->get_status() && false === $listed->get_data()['result']['isError'], 'A valid Bearer token must run bc-list-abilities.' );
 $payload = json_decode( $listed->get_data()['result']['content'][0]['text'], true );
 $assert( ! empty( $payload['abilities'] ), 'The authorized editor must see permitted abilities.' );
-$assert( get_current_user_id() === $editor, 'The Bearer token must set the WordPress current user.' );
+$assert( 0 === get_current_user_id(), 'OAuth identity must be restored after a tool call.' );
 // Malformed credentials must not become anonymous protocol discovery.
 $assert( 401 === $authed( $valid . '%0a', 'tools/list' )->get_status(), 'Encoded token suffix must not be repaired.' );
 $assert( 401 === $authed( $valid . ',Bearer ' . $valid, 'tools/list' )->get_status(), 'Multiple bearer credentials must be rejected.' );
@@ -222,6 +222,33 @@ update_option( BC_MCP_Abilities_Admin::OPTION, array() );
 $denied = $invoke( $admin_token, 'bc-mcp-abilities/create-draft', $draft_input );
 $assert( 200 === $denied->get_status() && true === $denied->get_data()['result']['isError'], 'An administrator must not execute a write when its opt-in is disabled.' );
 $assert( $draft_count === (int) wp_count_posts( 'post' )->draft, 'Denied operations must not create drafts.' );
+// An existing administrator session must not elevate an editor's bearer identity.
+wp_set_current_user( (int) $admins[0] );
+$denied = $invoke( $valid, 'bc-mcp-abilities/site-info', array() );
+$assert( true === $denied->get_data()['result']['isError'], 'An administrator cookie must not elevate an editor bearer token.' );
+$assert( (int) $admins[0] === get_current_user_id(), 'The original user must be restored after an OAuth call.' );
+wp_set_current_user( 0 );
+$allowed = $invoke( $admin_token, 'bc-mcp-abilities/site-info', array() );
+$assert( false === $allowed->get_data()['result']['isError'], 'A valid administrator token must still read site info.' );
+$assert( 0 === get_current_user_id(), 'Administrator OAuth identity must not persist after execution.' );
+
+// Direct calls without REST permission middleware must not bypass authentication.
+$direct = new WP_REST_Request( 'POST', '/bc-mcp/v1/server' );
+$direct->set_header( 'Content-Type', 'application/json' );
+$direct->set_body( wp_json_encode( array( 'jsonrpc' => '2.0', 'id' => 10, 'method' => 'tools/call', 'params' => array( 'name' => 'bc-list-abilities', 'arguments' => (object) array() ) ) ) );
+$assert( 401 === BC_MCP_Abilities_Server::respond( $direct )->get_status(), 'Direct tool callback without bearer authentication must fail.' );
+
+// Native ability execution must enforce the same write policy as MCP.
+wp_set_current_user( $editor );
+update_option( BC_MCP_Abilities_Admin::OPTION, array( 'create-draft' ) );
+$native = wp_get_ability( 'bc-mcp-abilities/create-draft' );
+$assert( is_wp_error( $native->execute( $draft_input ) ), 'Native editor execution must reject administrator-only writes.' );
+wp_set_current_user( (int) $admins[0] );
+update_option( BC_MCP_Abilities_Admin::OPTION, array() );
+$assert( is_wp_error( $native->execute( $draft_input ) ), 'Native administrator execution must reject disabled writes.' );
+wp_set_current_user( 0 );
+$assert( $draft_count === (int) wp_count_posts( 'post' )->draft, 'Native denied writes must not create drafts.' );
+
 delete_transient( 'bc_mcp_access_' . hash( 'sha256', $admin_token ) );
 update_option( BC_MCP_Abilities_Admin::OPTION, $previous_writes );
 
@@ -235,6 +262,7 @@ $assert( 401 === $authed( str_repeat( 'a', 64 ), 'tools/list' )->get_status(), '
 $assert( 401 === $authed( 'not-a-token', 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Malformed tokens must be rejected.' );
 $assert( 401 === $authed( $mint( $editor, 'https://evil.example/mcp', 'mcp' ), 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Tokens for another resource must be rejected.' );
 $assert( 403 === $authed( $mint( $editor, $endpoint, 'offline_access' ), 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Tokens without the mcp scope must be rejected as insufficient_scope.' );
+$assert( 403 === $authed( $mint( $editor, $endpoint, 'mcp unsupported_scope' ), 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Unexpected token scopes must be rejected.' );
 $assert( 401 === $authed( $mint( $reader, $endpoint, 'mcp' ), 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Users without edit_posts must be rejected.' );
 delete_transient( 'bc_mcp_access_' . hash( 'sha256', $valid ) );
 $assert( 401 === $authed( $valid, 'tools/call', array( 'name' => 'bc-list-abilities' ) )->get_status(), 'Expired access tokens must be rejected.' );

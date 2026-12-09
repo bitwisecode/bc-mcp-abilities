@@ -111,7 +111,7 @@ final class BC_MCP_Abilities_Server {
 			return 'invalid';
 		}
 		$header = trim( $header, ' ' );
-		if ( ! preg_match( '/\ABearer [a-f0-9]{64}\z/i', $header ) ) {
+		if ( ! preg_match( '/\A(?i:Bearer) [a-f0-9]{64}\z/', $header ) ) {
 			return 'invalid';
 		}
 		// The exact grammar above permits only letters, digits and a single space.
@@ -273,8 +273,7 @@ final class BC_MCP_Abilities_Server {
 			return new WP_Error( 'bc_mcp_unauthorized', __( 'OAuth authorization required.', 'bitwisecode-agent-tools-for-mcp' ), array( 'status' => 401 ) );
 		}
 
-		wp_set_current_user( (int) $user );
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! user_can( (int) $user, 'edit_posts' ) ) {
 			self::trace_once(
 				$request,
 				'forbidden',
@@ -463,7 +462,8 @@ final class BC_MCP_Abilities_Server {
 		if ( ! function_exists( 'wp_get_ability' ) || ! preg_match( '~^bc-mcp-abilities/[a-z0-9-]+$~', $name ) ) {
 			return null;
 		}
-		return wp_get_ability( $name );
+		$ability = wp_get_ability( $name );
+		return $ability && null !== BC_MCP_Abilities::registered_policy( $name ) ? $ability : null;
 	}
 
 	/**
@@ -493,7 +493,7 @@ final class BC_MCP_Abilities_Server {
 			return $items;
 		}
 		foreach ( wp_get_abilities() as $ability ) {
-			if ( 0 !== strpos( $ability->get_name(), 'bc-mcp-abilities/' ) ) {
+			if ( null === BC_MCP_Abilities::registered_policy( $ability->get_name() ) ) {
 				continue;
 			}
 			$permitted = $ability->check_permissions( array() );
@@ -613,12 +613,24 @@ final class BC_MCP_Abilities_Server {
 				BC_MCP_Abilities_OAuth::trace( 'mcp', 'listed', $trace );
 				return self::success( $id, array( 'tools' => self::tools() ) );
 			case 'tools/call':
-				$name            = isset( $params['name'] ) && is_string( $params['name'] ) ? $params['name'] : '';
+				$name = isset( $params['name'] ) && is_string( $params['name'] ) ? $params['name'] : '';
 				if ( array_key_exists( 'arguments', $params ) && ! self::object_arguments( $params['arguments'] ) ) {
 					return self::error( $id, -32602, 'Invalid MCP tool arguments.' );
 				}
-				$args            = $params['arguments'] ?? array();
-				$result          = self::call_tool( $name, $args );
+				$args = $params['arguments'] ?? array();
+				// Revalidate immediately before execution, including direct callback invocations.
+				$user = BC_MCP_Abilities_OAuth::bearer_user( self::authorization_header( $request ) );
+				if ( is_wp_error( $user ) || ! $user ) {
+					self::challenge( 'invalid_token' );
+					return new WP_REST_Response( array( 'error' => 'OAuth authorization required.' ), 401 );
+				}
+				$previous_user = get_current_user_id();
+				try {
+					wp_set_current_user( (int) $user );
+					$result = self::call_tool( $name, $args );
+				} finally {
+					wp_set_current_user( $previous_user );
+				}
 				$trace['detail'] = in_array( $name, array( 'bc-list-abilities', 'bc-get-ability-info', 'bc-execute-ability' ), true ) ? $name : 'unknown_tool';
 				BC_MCP_Abilities_OAuth::trace( 'mcp', $result['isError'] ? 'call_failed' : 'call_succeeded', $trace );
 				return self::success( $id, $result );
@@ -673,12 +685,13 @@ final class BC_MCP_Abilities_Server {
 			if ( ! isset( $args['parameters'] ) || ! self::object_arguments( $args['parameters'] ) || ( array_key_exists( 'confirmed', $args ) && ! is_bool( $args['confirmed'] ) ) ) {
 				return self::tool_result( array( 'error' => 'Invalid ability parameters or confirmation.' ), true );
 			}
-			$slug   = substr( (string) $target, strlen( 'bc-mcp-abilities/' ) );
-			$writes = array_keys( BC_MCP_Abilities_Admin::writable_abilities() );
-			if ( in_array( $slug, $writes, true ) && true !== ( $args['confirmed'] ?? false ) ) {
+			if ( false === BC_MCP_Abilities::registered_policy( $target ) && true !== ( $args['confirmed'] ?? false ) ) {
 				return self::tool_result( array( 'error' => 'Explicit user confirmation is required for WordPress writes.' ), true );
 			}
-			$input  = $args['parameters'];
+			$input = $args['parameters'];
+			if ( true !== $ability->check_permissions( $input ) ) {
+				return self::tool_result( array( 'error' => 'This ability is not available to the connected WordPress user.' ), true );
+			}
 			$output = $ability->execute( $input );
 			if ( is_wp_error( $output ) ) {
 				return self::tool_result( array( 'error' => $output->get_error_message() ), true );

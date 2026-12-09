@@ -356,7 +356,7 @@ final class BC_MCP_Abilities_OAuth {
 				return $value;
 			case 'resource':
 			case 'redirect_uri':
-				return $value === esc_url_raw( $value, array( 'http', 'https' ) ) ? $value : null;
+				return esc_url_raw( $value, array( 'http', 'https' ) ) === $value ? $value : null;
 			case 'code':
 			case 'refresh_token':
 			case 'token':
@@ -434,7 +434,7 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return bool
 	 */
 	public static function allowed_redirect( $uri ) {
-		if ( ! is_string( $uri ) || '' === $uri || $uri !== self::protocol_value( 'redirect_uri', $uri ) ) {
+		if ( ! is_string( $uri ) || '' === $uri || self::protocol_value( 'redirect_uri', $uri ) !== $uri ) {
 			return false;
 		}
 		$parts = wp_parse_url( $uri );
@@ -1308,7 +1308,7 @@ final class BC_MCP_Abilities_OAuth {
 		if ( 'POST' !== self::request_method() ) {
 			self::fail( 'invalid_request', 405 );
 		}
-		$input = self::submitted();
+		$input  = self::submitted();
 		$grant  = self::field( 'grant_type', $input );
 		$client = self::field( 'client_id', $input );
 		$uri    = self::field( 'resource', $input );
@@ -1373,7 +1373,7 @@ final class BC_MCP_Abilities_OAuth {
 				),
 				10 * MINUTE_IN_SECONDS
 			);
-			if ( ! self::grant_valid( (int) $stored['user_id'], (string) $stored['grant'], $client, true ) ) {
+			if ( ! user_can( (int) $stored['user_id'], 'edit_posts' ) || ! self::grant_valid( (int) $stored['user_id'], (string) $stored['grant'], $client, true ) ) {
 				self::trace( 'token', 'invalid_grant' );
 				self::fail( 'invalid_grant' );
 			}
@@ -1399,7 +1399,7 @@ final class BC_MCP_Abilities_OAuth {
 				self::trace( 'refresh', 'replay' );
 				self::fail( 'invalid_grant' );
 			}
-			if ( ! get_userdata( $user_id ) || ! self::grant_valid( $user_id, $grant_id, $client ) ) {
+			if ( ! get_userdata( $user_id ) || ! user_can( $user_id, 'edit_posts' ) || ! self::grant_valid( $user_id, $grant_id, $client ) ) {
 				self::trace( 'refresh', 'invalid_grant' );
 				self::fail( 'invalid_grant' );
 			}
@@ -1445,7 +1445,7 @@ final class BC_MCP_Abilities_OAuth {
 		if ( 'POST' !== self::request_method() ) {
 			self::fail( 'invalid_request', 405 );
 		}
-		$input = self::submitted();
+		$input  = self::submitted();
 		$client = self::field( 'client_id', $input );
 		$token  = self::field( 'token', $input );
 		if ( ! isset( self::clients()[ $client ] ) ) {
@@ -1482,10 +1482,10 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! is_string( $header ) || '' === trim( $header ) ) {
 			return new WP_Error( 'bc_mcp_oauth_missing' );
 		}
-		if ( ! preg_match( '/^Bearer ([a-f0-9]{64})$/i', trim( $header ), $match ) ) {
+		if ( ! preg_match( '/\A(?i:Bearer) ([a-f0-9]{64})\z/', trim( $header, ' ' ), $match ) ) {
 			return new WP_Error( 'bc_mcp_oauth_malformed' );
 		}
-		$record = get_transient( 'bc_mcp_access_' . hash( 'sha256', strtolower( $match[1] ) ) );
+		$record = get_transient( 'bc_mcp_access_' . hash( 'sha256', $match[1] ) );
 		if ( ! is_array( $record ) ) {
 			return new WP_Error( 'bc_mcp_oauth_unknown' );
 		}
@@ -1499,7 +1499,8 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ( $record['resource'] ?? '' ) !== BC_MCP_Abilities_Server::endpoint() ) {
 			return new WP_Error( 'bc_mcp_oauth_wrong_target' );
 		}
-		if ( ! in_array( 'mcp', explode( ' ', (string) ( $record['scope'] ?? '' ) ), true ) ) {
+		$scopes = explode( ' ', (string) ( $record['scope'] ?? '' ) );
+		if ( ! in_array( 'mcp', $scopes, true ) || array_diff( $scopes, array( 'mcp', 'offline_access' ) ) ) {
 			return new WP_Error( 'bc_mcp_oauth_scope' );
 		}
 		$id = isset( $record['user_id'] ) ? absint( $record['user_id'] ) : 0;
