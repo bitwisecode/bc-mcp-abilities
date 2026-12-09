@@ -508,21 +508,19 @@ final class BC_MCP_Abilities {
 		if ( ! in_array( $type, array( 'post', 'page' ), true ) || ! current_user_can( get_post_type_object( $type )->cap->create_posts ) ) {
 			return new WP_Error( 'bc_mcp_create_forbidden', __( 'Not allowed to create this post type.', 'bitwisecode-agent-tools-for-mcp' ) );
 		}
-		foreach ( array( 'title', 'content', 'excerpt' ) as $field ) {
-			if ( isset( $input[ $field ] ) && ! self::static_content( 'content' === $field ? wp_kses_post( $input[ $field ] ) : sanitize_textarea_field( $input[ $field ] ) ) ) {
+		$fields = array(
+			'post_type'    => $type,
+			'post_status'  => 'draft',
+			'post_title'   => sanitize_text_field( $input['title'] ),
+			'post_content' => isset( $input['content'] ) ? wp_kses_post( $input['content'] ) : '',
+			'post_excerpt' => isset( $input['excerpt'] ) ? sanitize_textarea_field( $input['excerpt'] ) : '',
+		);
+		foreach ( array( 'title' => 'post_title', 'content' => 'post_content', 'excerpt' => 'post_excerpt' ) as $key => $field ) {
+			if ( isset( $input[ $key ] ) && ( ! self::static_content( $input[ $key ] ) || ! self::static_content( $fields[ $field ] ) ) ) {
 				return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
 			}
 		}
-		$id = wp_insert_post(
-			array(
-				'post_type'    => $type,
-				'post_status'  => 'draft',
-				'post_title'   => sanitize_text_field( $input['title'] ),
-				'post_content' => isset( $input['content'] ) ? wp_kses_post( $input['content'] ) : '',
-				'post_excerpt' => isset( $input['excerpt'] ) ? sanitize_textarea_field( $input['excerpt'] ) : '',
-			),
-			true
-		);
+		$id = wp_insert_post( wp_slash( $fields ), true );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
@@ -551,7 +549,7 @@ final class BC_MCP_Abilities {
 		) as $input_key => $field ) {
 			if ( array_key_exists( $input_key, $input ) ) {
 				$updates[ $field ] = 'content' === $input_key ? wp_kses_post( $input[ $input_key ] ) : ( 'title' === $input_key ? sanitize_text_field( $input[ $input_key ] ) : sanitize_textarea_field( $input[ $input_key ] ) );
-				if ( ! self::static_content( $updates[ $field ] ) ) {
+				if ( ! self::static_content( $input[ $input_key ] ) || ! self::static_content( $updates[ $field ] ) ) {
 					return new WP_Error( 'bc_mcp_dynamic_content', __( 'Shortcodes and block markup are not accepted in AI content writes.', 'bitwisecode-agent-tools-for-mcp' ) );
 				}
 			}

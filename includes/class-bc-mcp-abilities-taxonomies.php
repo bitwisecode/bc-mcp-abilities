@@ -32,7 +32,7 @@ final class BC_MCP_Abilities_Taxonomies {
 		BC_MCP_Abilities::add(
 			'list-taxonomy-terms',
 			__( 'List Taxonomy Terms', 'bitwisecode-agent-tools-for-mcp' ),
-			__( 'Read bounded category, tag and ordinary categories and tags.', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Read a bounded list of ordinary categories or tags.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy' => $str,
@@ -64,7 +64,7 @@ final class BC_MCP_Abilities_Taxonomies {
 		BC_MCP_Abilities::add(
 			'create-taxonomy-term',
 			__( 'Create Taxonomy Term', 'bitwisecode-agent-tools-for-mcp' ),
-			__( 'Create a category, tag or eligible post tag with taxonomy-level permissions.', 'bitwisecode-agent-tools-for-mcp' ),
+			__( 'Create a category or tag with taxonomy-level permissions.', 'bitwisecode-agent-tools-for-mcp' ),
 			self::schema(
 				array(
 					'taxonomy'    => $str,

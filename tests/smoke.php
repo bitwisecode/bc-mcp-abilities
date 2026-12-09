@@ -96,7 +96,7 @@ if ( array_diff( array_keys( $info['data'] ), array( 'site_name', 'home_url' ) )
 	WP_CLI::error( 'Site information disclosed unexpected metadata.' );
 }
 foreach ( array( 'list-menus', 'get-menu', 'create-menu', 'add-menu-item', 'rankmath-list-redirects', 'rankmath-check-redirect', 'rankmath-create-redirect', 'rankmath-update-redirect', 'rankmath-delete-redirect', 'rankmath-bulk-import-redirects', 'content-types', 'search-custom-content', 'get-custom-content', 'create-custom-draft', 'update-custom-content', 'check-url', 'restore-revision' ) as $slug ) {
-	if ( wp_get_ability( 'bc-mcp-abilities/' . $slug ) || isset( BC_MCP_Abilities_Admin::writable_abilities()[ $slug ] ) ) {
+	if ( isset( wp_get_abilities()['bc-mcp-abilities/' . $slug] ) || isset( BC_MCP_Abilities_Admin::writable_abilities()[ $slug ] ) ) {
 		WP_CLI::error( 'Excluded public ability is still available: ' . $slug );
 	}
 }
