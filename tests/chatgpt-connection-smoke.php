@@ -175,6 +175,44 @@ $assert( ! empty( $payload['abilities'] ), 'The authorized editor must see permi
 $assert( get_current_user_id() === $editor, 'The Bearer token must set the WordPress current user.' );
 $names = wp_list_pluck( $payload['abilities'], 'name' );
 $assert( ! in_array( 'bc-mcp-abilities/site-info', $names, true ), 'Administrator-only abilities must stay hidden from editors.' );
+
+// Discovery is not authorization: direct execution must enforce the same gate.
+$invoke = static function ( $token, $ability, $parameters, $confirmed = true ) use ( $authed ) {
+	return $authed(
+		$token,
+		'tools/call',
+		array(
+			'name'      => 'bc-execute-ability',
+			'arguments' => array(
+				'ability_name' => $ability,
+				'parameters'   => (object) $parameters,
+				'confirmed'    => $confirmed,
+			),
+		)
+	);
+};
+$denied = $invoke( $valid, 'bc-mcp-abilities/site-info', array() );
+$assert( 200 === $denied->get_status() && true === $denied->get_data()['result']['isError'], 'An editor must not execute administrator-only site-info directly.' );
+
+$previous_writes = get_option( BC_MCP_Abilities_Admin::OPTION, array() );
+$draft_input     = array( 'post_type' => 'post', 'title' => 'BC permission regression ' . wp_generate_uuid4() );
+$draft_count     = (int) wp_count_posts( 'post' )->draft;
+update_option( BC_MCP_Abilities_Admin::OPTION, array( 'create-draft' ) );
+$denied = $invoke( $valid, 'bc-mcp-abilities/create-draft', $draft_input );
+$assert( 200 === $denied->get_status() && true === $denied->get_data()['result']['isError'], 'An editor must not execute an opted-in administrator-only write.' );
+
+$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+$assert( ! empty( $admins ), 'Disposable WordPress must contain an administrator.' );
+$admin_token = $mint( (int) $admins[0], $endpoint, 'mcp' );
+$denied      = $invoke( $admin_token, 'bc-mcp-abilities/create-draft', $draft_input, false );
+$assert( 200 === $denied->get_status() && true === $denied->get_data()['result']['isError'], 'An administrator must not execute an opted-in write without explicit confirmation.' );
+update_option( BC_MCP_Abilities_Admin::OPTION, array() );
+$denied = $invoke( $admin_token, 'bc-mcp-abilities/create-draft', $draft_input );
+$assert( 200 === $denied->get_status() && true === $denied->get_data()['result']['isError'], 'An administrator must not execute a write when its opt-in is disabled.' );
+$assert( $draft_count === (int) wp_count_posts( 'post' )->draft, 'Denied operations must not create drafts.' );
+delete_transient( 'bc_mcp_access_' . hash( 'sha256', $admin_token ) );
+update_option( BC_MCP_Abilities_Admin::OPTION, $previous_writes );
+
 delete_option( BC_MCP_Abilities_OAuth::CLIENTS_OPTION );
 $assert( 401 === $authed( $valid, 'tools/call', array( 'name' => 'bc-list-abilities', 'arguments' => (object) array() ) )->get_status(), 'Removing a registered OAuth client must invalidate its previously issued bearer tokens.' );
 update_option( BC_MCP_Abilities_OAuth::CLIENTS_OPTION, array( 'bc_smoke' => array( 'client_name' => 'BC smoke test client', 'redirect_uris' => array( 'https://chatgpt.com/connector_platform_oauth_redirect' ), 'created_at' => time() ) ) );
