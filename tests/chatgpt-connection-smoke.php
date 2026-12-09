@@ -173,6 +173,18 @@ $assert( 200 === $listed->get_status() && false === $listed->get_data()['result'
 $payload = json_decode( $listed->get_data()['result']['content'][0]['text'], true );
 $assert( ! empty( $payload['abilities'] ), 'The authorized editor must see permitted abilities.' );
 $assert( get_current_user_id() === $editor, 'The Bearer token must set the WordPress current user.' );
+// Malformed credentials must not become anonymous protocol discovery.
+$assert( 401 === $authed( $valid . '%0a', 'tools/list' )->get_status(), 'Encoded token suffix must not be repaired.' );
+$assert( 401 === $authed( $valid . ',Bearer ' . $valid, 'tools/list' )->get_status(), 'Multiple bearer credentials must be rejected.' );
+$invalid_args = $authed( $valid, 'tools/call', array( 'name' => 'bc-list-abilities', 'arguments' => 'invalid' ) );
+$assert( -32602 === $invalid_args->get_data()['error']['code'], 'Scalar MCP arguments must be rejected.' );
+$invalid_args = $authed( $valid, 'tools/call', array( 'name' => 'bc-list-abilities', 'arguments' => array( 'positional' ) ) );
+$assert( -32602 === $invalid_args->get_data()['error']['code'], 'Positional MCP arguments must be rejected.' );
+$invalid_input = $authed( $valid, 'tools/call', array( 'name' => 'bc-execute-ability', 'arguments' => array( 'ability_name' => 'bc-mcp-abilities/list-content', 'parameters' => 'invalid' ) ) );
+$assert( true === $invalid_input->get_data()['result']['isError'], 'Invalid ability parameters must not be replaced by an empty object.' );
+$invalid_id = $call( 'initialize', array( 'bad' ) );
+$assert( -32600 === $invalid_id->get_data()['error']['code'], 'Array JSON-RPC IDs must be rejected.' );
+
 $names = wp_list_pluck( $payload['abilities'], 'name' );
 $assert( ! in_array( 'bc-mcp-abilities/site-info', $names, true ), 'Administrator-only abilities must stay hidden from editors.' );
 

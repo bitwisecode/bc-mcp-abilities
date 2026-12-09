@@ -50,6 +50,47 @@ foreach ( array(
 	$assert( isset( $query[ $param ] ) && $query[ $param ] === $auth[ $key ], 'Return URL lost or altered ' . $param . '.' );
 }
 
+// Reject malformed form fields without silently changing opaque credentials.
+$valid_form = array(
+	'client_id' => 'bc_lifecycle',
+	'state' => " state/%2F+&='\\ ",
+	'code_verifier' => str_repeat( 'a', 43 ),
+	'redirect_uri' => 'https://chatgpt.com/connector_platform_oauth_redirect',
+	'resource' => BC_MCP_Abilities_Server::endpoint(),
+	'_wpnonce' => 'abc1234567',
+	'unknown_field' => 'ignored',
+);
+$clean = $call( 'validate_form', wp_slash( $valid_form ) );
+$expected = $valid_form;
+unset( $expected['unknown_field'] );
+$assert( $expected === $clean, 'Valid OAuth values must survive unslashing unchanged, with unknown fields excluded.' );
+foreach ( array(
+	array( 'state' => array( 'bad' ) ),
+	array( 'state' => "bad\r\nstate" ),
+	array( 'state' => str_repeat( 'x', 2049 ) ),
+	array( '_wpnonce' => '<b>abc1234567</b>' ),
+	array( 'code_verifier' => str_repeat( 'a', 42 ) ),
+	array( 'refresh_token' => str_repeat( 'a', 64 ) . "\n" ),
+	array( 'resource' => array( 'bad' ) ),
+	array( 'client_id' => 'bc_ bad' ),
+) as $bad ) {
+	$assert( is_wp_error( $call( 'validate_form', wp_slash( $bad ) ) ), 'Malformed OAuth field must be rejected, not repaired.' );
+}
+
+$redirect = 'https://chatgpt.com/connector_platform_oauth_redirect';
+$registration = $call( 'registration_input', wp_json_encode( array( 'redirect_uris' => array( $redirect ), 'client_name' => '<b>Example</b>', 'token_endpoint_auth_method' => 'none', 'unknown' => 'ignored' ) ) );
+$assert( array( 'redirect_uris' => array( $redirect ), 'client_name' => 'Example' ) === $registration, 'Registration must only return validated URLs and sanitized client names.' );
+foreach ( array(
+	'{broken',
+	wp_json_encode( array( 'redirect_uris' => array( 'https://evil.example/callback' ) ) ),
+	wp_json_encode( array( 'redirect_uris' => array( 'named' => $redirect ) ) ),
+	wp_json_encode( array( 'redirect_uris' => array( $redirect ), 'client_name' => array( 'bad' ) ) ),
+	wp_json_encode( array( 'redirect_uris' => array( $redirect ), 'token_endpoint_auth_method' => null ) ),
+	wp_json_encode( array( 'redirect_uris' => array( $redirect . "\r\n" ) ) ),
+) as $bad ) {
+	$assert( is_wp_error( $call( 'registration_input', $bad ) ), 'Malformed client registration must be rejected.' );
+}
+
 // 2. Client registry lifecycle (H2).
 $now     = time();
 $clients = array(

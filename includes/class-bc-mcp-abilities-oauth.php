@@ -183,7 +183,7 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return string
 	 */
 	private static function request_method() {
-		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) ) {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) ) {
 			return '';
 		}
 		return strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
@@ -197,8 +197,8 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return array
 	 */
 	private static function submitted() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- OAuth token/registration endpoints require PKCE and client validation; consent POST verifies its nonce.
-		return $_POST;
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Protocol requests use PKCE and client validation; read_form validates each allowlisted field before returning.
+		return self::read_form( $_POST );
 	}
 
 	/**
@@ -207,8 +207,8 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return array
 	 */
 	private static function query_input() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public OAuth authorization requests include client state/PKCE; consent action uses a nonce.
-		return $_GET;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Initial public authorization request; read_form validates each allowlisted field before returning.
+		return self::read_form( $_GET );
 	}
 
 	/**
@@ -336,17 +336,94 @@ final class BC_MCP_Abilities_OAuth {
 	}
 
 	/**
-	 * Retrieve an unslashed, trimmed string from POST or GET.
+	 * Validate protocol values without transforming opaque OAuth credentials.
+	 * Null denotes malformed input; an empty string is left for endpoint checks.
 	 *
-	 * @param string $key  Request property name.
-	 * @param array  $from Raw request array.
+	 * @param string $key Field name.
+	 * @param mixed  $value Unslashed value.
+	 * @return string|null
+	 */
+	private static function protocol_value( $key, $value ) {
+		if ( ! is_string( $value ) || strlen( $value ) > 2048 || ! preg_match( '/\A[\x20-\x7e]*\z/', $value ) ) {
+			return null;
+		}
+		if ( '' === $value ) {
+			return '';
+		}
+		switch ( $key ) {
+			case 'state':
+				// OAuth state is opaque; preserve spaces and percent-encoded text exactly.
+				return $value;
+			case 'resource':
+			case 'redirect_uri':
+				return $value === esc_url_raw( $value, array( 'http', 'https' ) ) ? $value : null;
+			case 'code':
+			case 'refresh_token':
+			case 'token':
+				return preg_match( '/\A[a-f0-9]{64}\z/', $value ) ? $value : null;
+			case 'code_challenge':
+				return preg_match( '/\A[A-Za-z0-9_-]{43}\z/', $value ) ? $value : null;
+			case 'code_verifier':
+				return preg_match( '/\A[A-Za-z0-9._~-]{43,128}\z/', $value ) ? $value : null;
+			case 'scope':
+				return preg_match( '/\A[A-Za-z0-9_ -]{1,128}\z/', $value ) ? $value : null;
+			case '_wpnonce':
+				$nonce = sanitize_text_field( $value );
+				return strlen( $nonce ) <= 128 && $nonce === $value ? $nonce : null;
+			case 'client_id':
+			case 'grant_type':
+			case 'response_type':
+			case 'code_challenge_method':
+			case 'bc_decision':
+				return preg_match( '/\A[A-Za-z0-9_-]{1,128}\z/', $value ) ? $value : null;
+		}
+		return null;
+	}
+
+	/**
+	 * Extract only recognized OAuth form fields, rejecting malformed values.
+	 *
+	 * @param array $raw WordPress-slashed request values.
+	 * @return array|WP_Error
+	 */
+	private static function validate_form( $raw ) {
+		$clean = array();
+		foreach ( array( 'client_id', 'redirect_uri', 'resource', 'scope', 'state', 'response_type', 'code_challenge', 'code_challenge_method', '_wpnonce', 'bc_decision', 'grant_type', 'code', 'code_verifier', 'refresh_token', 'token' ) as $key ) {
+			if ( ! array_key_exists( $key, $raw ) ) {
+				continue;
+			}
+			$value = self::protocol_value( $key, wp_unslash( $raw[ $key ] ) );
+			if ( null === $value ) {
+				return new WP_Error( 'invalid_request' );
+			}
+			$clean[ $key ] = $value;
+		}
+		return $clean;
+	}
+
+	/**
+	 * Reject malformed form data before it reaches any protocol handler.
+	 *
+	 * @param array $raw WordPress-slashed request values.
+	 * @return array
+	 */
+	private static function read_form( $raw ) {
+		$clean = self::validate_form( $raw );
+		if ( is_wp_error( $clean ) ) {
+			self::fail( 'invalid_request' );
+		}
+		return $clean;
+	}
+
+	/**
+	 * Retrieve a previously validated OAuth form field.
+	 *
+	 * @param string $key Request property name.
+	 * @param array  $from Validated request fields.
 	 * @return string
 	 */
 	private static function field( $key, $from ) {
-		if ( ! isset( $from[ $key ] ) || ! is_string( $from[ $key ] ) ) {
-			return '';
-		}
-		return trim( (string) wp_unslash( $from[ $key ] ) );
+		return $from[ $key ] ?? '';
 	}
 
 	/**
@@ -357,7 +434,7 @@ final class BC_MCP_Abilities_OAuth {
 	 * @return bool
 	 */
 	public static function allowed_redirect( $uri ) {
-		if ( ! is_string( $uri ) || strlen( $uri ) > 2048 ) {
+		if ( ! is_string( $uri ) || '' === $uri || $uri !== self::protocol_value( 'redirect_uri', $uri ) ) {
 			return false;
 		}
 		$parts = wp_parse_url( $uri );
@@ -451,6 +528,37 @@ final class BC_MCP_Abilities_OAuth {
 	}
 
 	/**
+	 * Decode and validate only the client metadata that this server consumes.
+	 *
+	 * @param string $raw JSON request body.
+	 * @return array|WP_Error
+	 */
+	private static function registration_input( $raw ) {
+		$body = json_decode( $raw, true, 16 );
+		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $body ) || ! isset( $body['redirect_uris'] ) || ! is_array( $body['redirect_uris'] ) || ! count( $body['redirect_uris'] ) || count( $body['redirect_uris'] ) > 4 || array_values( $body['redirect_uris'] ) !== $body['redirect_uris'] ) {
+			return new WP_Error( 'invalid_client_metadata' );
+		}
+		$uris = array();
+		foreach ( $body['redirect_uris'] as $uri ) {
+			if ( ! self::allowed_redirect( $uri ) ) {
+				return new WP_Error( 'invalid_redirect_uri' );
+			}
+			$uris[] = esc_url_raw( $uri, array( 'https' ) );
+		}
+		if ( array_key_exists( 'token_endpoint_auth_method', $body ) && 'none' !== $body['token_endpoint_auth_method'] ) {
+			return new WP_Error( 'invalid_client_metadata' );
+		}
+		if ( array_key_exists( 'client_name', $body ) && ! is_string( $body['client_name'] ) ) {
+			return new WP_Error( 'invalid_client_metadata' );
+		}
+		$name = sanitize_text_field( $body['client_name'] ?? 'ChatGPT' );
+		return array(
+			'redirect_uris' => $uris,
+			'client_name'   => '' !== $name ? mb_substr( $name, 0, 100 ) : 'ChatGPT',
+		);
+	}
+
+	/**
 	 * Register a public OAuth client with exact ChatGPT redirect allowlisting.
 	 *
 	 * @return void
@@ -463,20 +571,13 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! is_string( $raw ) || strlen( $raw ) > 16384 ) {
 			self::fail( 'invalid_client_metadata' );
 		}
-		$body = json_decode( $raw, true );
-		if ( ! is_array( $body ) || ! isset( $body['redirect_uris'] ) || ! is_array( $body['redirect_uris'] ) || ! count( $body['redirect_uris'] ) || count( $body['redirect_uris'] ) > 4 ) {
-			self::fail( 'invalid_client_metadata' );
-		}
-		foreach ( $body['redirect_uris'] as $uri ) {
-			if ( ! self::allowed_redirect( $uri ) ) {
-				self::fail( 'invalid_redirect_uri' );
-			}
-		}
-		if ( isset( $body['token_endpoint_auth_method'] ) && 'none' !== $body['token_endpoint_auth_method'] ) {
-			self::fail( 'invalid_client_metadata' );
+		$body = self::registration_input( $raw );
+		if ( is_wp_error( $body ) ) {
+			self::fail( $body->get_error_code() );
 		}
 
-		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$address = filter_var( $address, FILTER_VALIDATE_IP ) ? $address : '';
 		$rate    = 'bc_mcp_reg_rate_' . hash( 'sha256', $address );
 		$count   = (int) get_transient( $rate );
 		if ( $count >= 10 ) {
@@ -503,10 +604,9 @@ final class BC_MCP_Abilities_OAuth {
 			unset( $clients[ $oldest ] );
 		}
 		$id             = 'bc_' . bin2hex( random_bytes( 24 ) );
-		$name           = sanitize_text_field( (string) ( is_string( $body['client_name'] ?? null ) ? $body['client_name'] : 'ChatGPT' ) );
 		$clients[ $id ] = array(
-			'redirect_uris' => array_values( $body['redirect_uris'] ),
-			'client_name'   => '' !== $name ? mb_substr( $name, 0, 100 ) : 'ChatGPT',
+			'redirect_uris' => $body['redirect_uris'],
+			'client_name'   => $body['client_name'],
 			'created_at'    => time(),
 			'last_used_at'  => 0,
 		);
@@ -763,8 +863,8 @@ final class BC_MCP_Abilities_OAuth {
 			wp_die( esc_html__( 'You cannot manage AI connections.', 'bitwisecode-agent-tools-for-mcp' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'bc_mcp_oauth_revoke_grant' );
-		$user_id  = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
-		$grant_id = isset( $_POST['grant_id'] ) ? sanitize_key( wp_unslash( $_POST['grant_id'] ) ) : '';
+		$user_id  = isset( $_POST['user_id'] ) && is_string( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
+		$grant_id = isset( $_POST['grant_id'] ) && is_string( $_POST['grant_id'] ) ? sanitize_key( wp_unslash( $_POST['grant_id'] ) ) : '';
 		if ( $user_id && $grant_id ) {
 			self::revoke_grant( $user_id, $grant_id );
 		}
@@ -909,11 +1009,11 @@ final class BC_MCP_Abilities_OAuth {
 			self::fail( 'access_denied', 403 );
 		}
 		if ( $is_post ) {
-			$nonce = self::field( '_wpnonce', self::submitted() );
+			$nonce = sanitize_text_field( self::field( '_wpnonce', $input ) );
 			if ( ! wp_verify_nonce( $nonce, 'bc_mcp_oauth_consent_' . $auth['client_id'] ) ) {
 				self::fail( 'invalid_request', 403 );
 			}
-			$choice = self::field( 'bc_decision', self::submitted() );
+			$choice = self::field( 'bc_decision', $input );
 			if ( 'approve' !== $choice ) {
 				self::trace( 'authorization', 'denied' );
 				self::client_redirect(
@@ -1208,9 +1308,10 @@ final class BC_MCP_Abilities_OAuth {
 		if ( 'POST' !== self::request_method() ) {
 			self::fail( 'invalid_request', 405 );
 		}
-		$grant  = self::field( 'grant_type', self::submitted() );
-		$client = self::field( 'client_id', self::submitted() );
-		$uri    = self::field( 'resource', self::submitted() );
+		$input = self::submitted();
+		$grant  = self::field( 'grant_type', $input );
+		$client = self::field( 'client_id', $input );
+		$uri    = self::field( 'resource', $input );
 		if ( 'authorization_code' === $grant ) {
 			self::trace( 'token', 'received' );
 		} elseif ( 'refresh_token' === $grant ) {
@@ -1230,7 +1331,7 @@ final class BC_MCP_Abilities_OAuth {
 		}
 
 		if ( 'authorization_code' === $grant ) {
-			$code   = self::field( 'code', self::submitted() );
+			$code   = self::field( 'code', $input );
 			$hash   = hash( 'sha256', $code );
 			$key    = 'bc_mcp_auth_code_' . $hash;
 			$stored = get_transient( $key );
@@ -1252,7 +1353,7 @@ final class BC_MCP_Abilities_OAuth {
 				self::trace( 'token', 'invalid_resource' );
 				self::fail( 'invalid_target' );
 			}
-			if ( $auth['client_id'] !== $client || self::field( 'redirect_uri', self::submitted() ) !== $auth['redirect_uri'] || ! self::pkce_valid( self::field( 'code_verifier', self::submitted() ), $auth['challenge'] ) ) {
+			if ( $auth['client_id'] !== $client || self::field( 'redirect_uri', $input ) !== $auth['redirect_uri'] || ! self::pkce_valid( self::field( 'code_verifier', $input ), $auth['challenge'] ) ) {
 				self::trace( 'token', 'invalid_pkce_or_redirect' );
 				self::fail( 'invalid_grant' );
 			}
@@ -1282,7 +1383,7 @@ final class BC_MCP_Abilities_OAuth {
 		}
 
 		if ( 'refresh_token' === $grant ) {
-			$refresh = self::field( 'refresh_token', self::submitted() );
+			$refresh = self::field( 'refresh_token', $input );
 			$hash    = hash( 'sha256', $refresh );
 			$key     = 'bc_mcp_refresh_' . $hash;
 			$stored  = get_transient( $key );
@@ -1344,8 +1445,9 @@ final class BC_MCP_Abilities_OAuth {
 		if ( 'POST' !== self::request_method() ) {
 			self::fail( 'invalid_request', 405 );
 		}
-		$client = self::field( 'client_id', self::submitted() );
-		$token  = self::field( 'token', self::submitted() );
+		$input = self::submitted();
+		$client = self::field( 'client_id', $input );
+		$token  = self::field( 'token', $input );
 		if ( ! isset( self::clients()[ $client ] ) ) {
 			self::fail( 'invalid_client' );
 		}
