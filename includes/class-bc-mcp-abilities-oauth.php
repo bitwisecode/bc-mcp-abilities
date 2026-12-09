@@ -190,25 +190,63 @@ final class BC_MCP_Abilities_OAuth {
 	}
 
 	/**
-	 * Read OAuth protocol POST fields. OAuth clients cannot send WP nonces.
-	 * Authorization-code + PKCE and the form's own nonce secure the flow.
-	 * Every field is strictly validated by the caller before use.
+	 * Validate and normalize only known OAuth protocol form/query fields.
+	 *
+	 * OAuth state is an opaque value: unlike ordinary text fields, changing
+	 * its bytes would break client CSRF validation. Cap its size and reject
+	 * control characters, but preserve its original data.
+	 *
+	 * @param array $source Slashed WordPress form or query input.
+	 * @return array
+	 */
+	private static function protocol_input( $source ) {
+		if ( ! is_array( $source ) ) {
+			return array();
+		}
+		$keys = array(
+			'response_type', 'client_id', 'redirect_uri', 'code_challenge',
+			'code_challenge_method', 'resource', 'scope', 'state',
+			'_wpnonce', 'bc_decision', 'grant_type', 'code',
+			'code_verifier', 'refresh_token', 'token',
+		);
+		$clean = array();
+		foreach ( $keys as $key ) {
+			if ( ! isset( $source[ $key ] ) || ! is_string( $source[ $key ] ) ) {
+				continue;
+			}
+			$value = trim( wp_unslash( $source[ $key ] ) );
+			if ( strlen( $value ) > 2048 || preg_match( '/[\\x00-\\x1f\\x7f]/', $value ) ) {
+				continue;
+			}
+			if ( 'state' === $key ) {
+				$clean[ $key ] = $value;
+			} elseif ( in_array( $key, array( 'redirect_uri', 'resource' ), true ) ) {
+				$clean[ $key ] = esc_url_raw( $value );
+			} else {
+				$clean[ $key ] = sanitize_text_field( $value );
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * Read sanitised OAuth POST fields; token endpoints do not use WP nonces.
 	 *
 	 * @return array
 	 */
 	private static function submitted() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- OAuth token/registration endpoints require PKCE and client validation; consent POST verifies its nonce.
-		return $_POST;
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- OAuth token endpoints use authorization code + PKCE or refresh grants; consent validates its own nonce.
+		return self::protocol_input( $_POST );
 	}
 
 	/**
-	 * Read the incoming OAuth GET authorization request before consent.
+	 * Read sanitized OAuth GET authorization request fields.
 	 *
 	 * @return array
 	 */
 	private static function query_input() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public OAuth authorization requests include client state/PKCE; consent action uses a nonce.
-		return $_GET;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth authorization metadata is public; consent action uses its own nonce.
+		return self::protocol_input( $_GET );
 	}
 
 	/**
@@ -346,10 +384,9 @@ final class BC_MCP_Abilities_OAuth {
 		if ( ! isset( $from[ $key ] ) || ! is_string( $from[ $key ] ) ) {
 			return '';
 		}
-		// OAuth state, PKCE verifiers and redirect URI values are opaque. Do not
-		// apply generic text sanitization that could silently change their bytes.
-		// Their formats, limits and exact match rules are verified by callers.
-		return trim( (string) wp_unslash( $from[ $key ] ) );
+		// protocol_input() unslashes and sanitizes known fields once. Opaque
+		// state has a separate strict size/control-character validation.
+		return trim( (string) $from[ $key ] );
 	}
 
 	/**
